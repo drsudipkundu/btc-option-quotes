@@ -266,6 +266,21 @@ tick(n, cl, clock, 2330, I=ind2())
 NV7.shift_pick = _sp
 check("T10c all-or-nothing: the call leg cannot shift -> the put leg is not shifted either", sold(n)[0][0] == pe0 and sold(n, "CE")[0][0] == ce0, (sold(n), sold(n, "CE")))
 
+# ---------------- F1/F2: flags are measured on the reference (old live-distance) strike, the hedge test on the sold strike
+import csv as _csv
+n, cl, msgs, clock = setup(v7=dict(shift=False, split=False), flagmode="h")
+tick(n, cl, clock, 2330)
+pkf = NL.make_picks(60000.0, 0.45, cl.chain(), [], far=True)["far"]["pe_m"]
+rows = list(_csv.reader(open(os.path.join(TMP, "state", "prem_hist.csv"))))
+ref_sym = "P-BTC-%d-031226" % pkf["live"]
+refo = NL.find(cl.chain(), "PE", pkf["live"])
+check("F1 moved night: sold strike is the far pick, premium/IV history is written from the reference strike", sold(n)[0][0] == pkf["strike"] and pkf["live"] != pkf["strike"] and rows[-1][3] == ref_sym and abs(float(rows[-1][1]) - round(refo["bid"] / 60000.0 * 100, 4)) < 1e-6,
+      "sold %s, reference %s, history row %s" % (pkf["strike"], pkf["live"], rows[-1]))
+n, cl, msgs, clock = setup(v7=dict(shift=False, split=False), flagmode="h")
+tick(n, cl, clock, 2330, I=ind(moved=False))
+rows = list(_csv.reader(open(os.path.join(TMP, "state", "prem_hist.csv"))))
+check("F2 normal night: no far pick, flags measured on the sold strike as before", rows[-1][3] == "P-BTC-%d-031226" % sold(n)[0][0], rows[-1])
+
 # ---------------- T11: normal (not moved) night: one sale, shift only, no split
 n, cl, msgs, clock = setup()
 tick(n, cl, clock, 2330, I=ind(moved=False))
@@ -288,7 +303,7 @@ check("T13 master switch off: old single sale at the far strike, full quantity",
 n, cl, msgs, clock = setup()
 n.flags = True
 orig = n._rich_qty
-n._rich_qty = lambda now, spot, tag, o, qty, ind=None: ((qty * 1.5, "test flag x1.5") if tag == "trend" else (qty, ""))
+n._rich_qty = lambda now, spot, tag, o, qty, ind=None, ref=None: ((qty * 1.5, "test flag x1.5") if tag == "trend" else (qty, ""))
 tick(n, cl, clock, 2330); tick(n, cl, clock, 10, 60000 * 0.985); tick(n, cl, clock, 230)
 check("T14 flag x1.5 at 23:30 carries through the night: 0.112 first, 0.028 part, total 0.225", [round(q, 3) for _, q in sold(n)][:2] == [0.112, 0.028] and tot(n) == 0.225, sold(n))
 
