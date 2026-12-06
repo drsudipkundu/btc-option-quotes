@@ -46,13 +46,13 @@
    "note": "6-Dec: supervisor (second safety layer) REPORT-ONLY: 13 checks every minute, problems to Telegram + email; GET only, never an order; bot untouched"
   },
   {
-   "id": "2026-12-06-estop",
-   "t": 1796549378,
+   "id": "2026-12-06-estop2",
+   "t": 1796551488,
    "do": "install",
    "args": [
     "install_estop.sh"
    ],
-   "note": "6-Dec: EXCHANGE STOP on Delta while a sold option is unprotected (reduce-only stop-limit buy-back, BTC trigger 0.5% beyond the sold strike, cancelled when protected). Account must be flat. Self-tests first."
+   "note": "6-Dec (resent): EXCHANGE STOP on Delta while a sold option is unprotected (reduce-only stop-limit buy-back, BTC trigger 0.5% beyond the sold strike, cancelled when protected). Account must be flat. Self-tests first."
   }
  ]
 }
