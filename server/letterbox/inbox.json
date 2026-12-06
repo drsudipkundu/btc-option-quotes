@@ -1,15 +1,6 @@
 {
  "commands": [
   {
-   "id": "2026-11-26-c19",
-   "t": 1795688331,
-   "do": "install",
-   "args": [
-    "install_reports.sh"
-   ],
-   "note": "c19: 07:00 and 17:22 status reports get one line saying the emergency bot (c18) is alive; read-only, bot untouched"
-  },
-  {
    "id": "2026-11-26-c20",
    "t": 1795691425,
    "do": "install",
@@ -89,6 +80,15 @@
     "install_1206.sh"
    ],
    "note": "6-Dec: no-profit pair rule (wait till 02:30, exit on strike touch, hand protection to an unprotected leg), same-option netting, named /cut (/cut C-BTC-49200 all), report worst-case fix. Refuses with an open position; self-tests first; restores on failure."
+  },
+  {
+   "id": "2026-12-06-supervisor",
+   "t": 1796547194,
+   "do": "install",
+   "args": [
+    "install_supervisor.sh"
+   ],
+   "note": "6-Dec: supervisor (second safety layer) REPORT-ONLY: 13 checks every minute, problems to Telegram + email; GET only, never an order; bot untouched"
   }
  ]
 }
