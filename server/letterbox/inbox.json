@@ -1,51 +1,6 @@
 {
  "commands": [
   {
-   "id": "2026-11-26-c20",
-   "t": 1795691425,
-   "do": "install",
-   "args": [
-    "install_entry_shadow.sh"
-   ],
-   "note": "entry-time shadow recorder (paperboy): paper entry every 30 min 18:00-11:00 IST, records spot, real 2.5% put+call quotes, then h/l/c at expiry; public data only, no keys, no orders, bots untouched (c20)"
-  },
-  {
-   "id": "2026-11-26-c21",
-   "t": 1795696846,
-   "do": "install",
-   "args": [
-    "install_sweep_calloff.sh"
-   ],
-   "note": "c21: sweep report calls OFF + 40% fall reserve, PAPER/REPORT ONLY (no money moves, no orders, bots untouched); keeps the 18:15 cron"
-  },
-  {
-   "id": "2026-11-26-c22",
-   "t": 1795698933,
-   "do": "install",
-   "args": [
-    "install_sweep_calloff.sh"
-   ],
-   "note": "c22 (re-post of c21, its 30-minute yes window lapsed): sweep report calls OFF + 40% fall reserve, PAPER/REPORT ONLY (no money moves, no orders, bots untouched); keeps the 18:15 cron"
-  },
-  {
-   "id": "2026-11-26-c23",
-   "t": 1795699462,
-   "do": "install",
-   "args": [
-    "install_sweep_calloff.sh"
-   ],
-   "note": "c23 (replaces c22): sweep report calls OFF, ladder max Rs 8.8 L, minimum = held BTC + 30% fall reserve; PAPER/REPORT ONLY (no money moves, no orders, bots untouched); keeps the 18:15 cron"
-  },
-  {
-   "id": "2026-11-26-c24",
-   "t": 1795699796,
-   "do": "install",
-   "args": [
-    "install_sweep_calloff.sh"
-   ],
-   "note": "c24 (replaces c23): sweep report calls OFF, ladder max Rs 8.8 L, 30% fall reserve, NO daily cap in the report; PAPER/REPORT ONLY (no money moves, no orders, bots untouched); keeps the 18:15 cron"
-  },
-  {
    "id": "2026-11-27-c26",
    "t": 1795766980,
    "do": "install",
@@ -89,6 +44,15 @@
     "install_supervisor.sh"
    ],
    "note": "6-Dec: supervisor (second safety layer) REPORT-ONLY: 13 checks every minute, problems to Telegram + email; GET only, never an order; bot untouched"
+  },
+  {
+   "id": "2026-12-06-estop",
+   "t": 1796549378,
+   "do": "install",
+   "args": [
+    "install_estop.sh"
+   ],
+   "note": "6-Dec: EXCHANGE STOP on Delta while a sold option is unprotected (reduce-only stop-limit buy-back, BTC trigger 0.5% beyond the sold strike, cancelled when protected). Account must be flat. Self-tests first."
   }
  ]
 }
