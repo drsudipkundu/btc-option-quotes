@@ -1,15 +1,6 @@
 {
  "commands": [
   {
-   "id": "2026-11-27-c28",
-   "t": 1795767798,
-   "do": "install",
-   "args": [
-    "install_paperbrake.sh"
-   ],
-   "note": "c28: paper ladders lv10-lv15 brake set to 0.16 BTC (worst case about Rs 8 L, within the Rs 8.8 L max). PAPER ONLY: live v9, night bots, money untouched; no restart; lowering a brake only stops new buys, held lots kept"
-  },
-  {
    "id": "2026-12-06-npair",
    "t": 1796544000,
    "do": "install",
@@ -53,6 +44,15 @@
     "install_ui_off.sh"
    ],
    "note": "7-Dec: stop the chart/control page (saves ~95 MB). Its files are mailed for Google Drive and kept on the server; can be started again any time. Trading bots untouched."
+  },
+  {
+   "id": "2026-12-07-guard",
+   "t": 1796628401,
+   "do": "install",
+   "args": [
+    "install_guardwatch.sh"
+   ],
+   "note": "7-Dec: live position GUARD as its own small program (every 10 min, read-only), first step before nightbot's 11 paper copies can be stopped. Trading bots untouched."
   }
  ]
 }
