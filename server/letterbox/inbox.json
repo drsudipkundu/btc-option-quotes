@@ -1,15 +1,6 @@
 {
  "commands": [
   {
-   "id": "2026-12-07-uioff",
-   "t": 1796616496,
-   "do": "install",
-   "args": [
-    "install_ui_off.sh"
-   ],
-   "note": "7-Dec: stop the chart/control page (saves ~95 MB). Its files are mailed for Google Drive and kept on the server; can be started again any time. Trading bots untouched."
-  },
-  {
    "id": "2026-12-07-guard",
    "t": 1796628401,
    "do": "install",
@@ -53,6 +44,15 @@
     "install_showdnights.sh"
    ],
    "note": "7-Dec: read-only - shows the night lines of the Deribit job (the result mail cut them off). Changes nothing."
+  },
+  {
+   "id": "2026-12-07-edgehook",
+   "t": 1796635231,
+   "do": "install",
+   "args": [
+    "install_edgehook.sh"
+   ],
+   "note": "7-Dec: edge gauge size-up rule built into live v7, INSTALLED SWITCHED OFF (only reports what it would do). Deribit>1.5 AND Delta>1.3 -> trend x1.5. Refuses if not flat; self-tests; restarts nightlive."
   }
  ]
 }
