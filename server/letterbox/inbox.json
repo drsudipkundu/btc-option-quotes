@@ -1,15 +1,6 @@
 {
  "commands": [
   {
-   "id": "2026-11-27-c26",
-   "t": 1795766980,
-   "do": "install",
-   "args": [
-    "install_botstop.sh"
-   ],
-   "note": "c26 (re-post of c25, which was dropped from the inbox without a DONE mail and never installed): Telegram /stop and /go for the sweep, emergency and paperboy report bots; /stop alone = status. Night sale untouched (that is /pause, /resume)"
-  },
-  {
    "id": "2026-11-27-c27",
    "t": 1795767575,
    "do": "install",
@@ -53,6 +44,15 @@
     "install_estop.sh"
    ],
    "note": "6-Dec (resent): EXCHANGE STOP on Delta while a sold option is unprotected (reduce-only stop-limit buy-back, BTC trigger 0.5% beyond the sold strike, cancelled when protected). Account must be flat. Self-tests first."
+  },
+  {
+   "id": "2026-12-07-killv7",
+   "t": 1796615385,
+   "do": "install",
+   "args": [
+    "install_killv7.sh"
+   ],
+   "note": "7-Dec: /killv7 kill switch (one step, buys back everything at once) + fast Telegram listener + 2 GB swap file + memory report. Account must be flat. Self-tests first."
   }
  ]
 }

@@ -20,6 +20,18 @@ restore() { cp nightlive.py.bak1207k nightlive.py; cp nightwatch.py.bak1207k nig
 for t in selftest_killv7 selftest_estop selftest_npair selftest_namedcut selftest_v7 selftest_touch selftest_oppfirst selftest_oppfirst_live selftest_cut selftest_reports selftest_tgplus; do
   if [ -f $t.py ]; then ./venv/bin/python $t.py > logs/$t.txt 2>&1 || { echo "FAILED $t"; tail -n 12 logs/$t.txt; restore; }; echo "$t: $(tail -n 1 logs/$t.txt | cut -c1-80)"; fi
 done
+# swap file (spare memory on disk) - Sudip OK 7-Dec; skipped if one exists or the disk is short
+if ! swapon --show | grep -q /swapfile; then
+  FREE_GB=$(df -BG --output=avail / | tail -1 | tr -dc 0-9)
+  SZ=2G; [ "$FREE_GB" -lt 8 ] && SZ=1G
+  if [ "$FREE_GB" -ge 4 ]; then
+    sudo fallocate -l $SZ /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile >/dev/null && sudo swapon /swapfile
+    grep -q '^/swapfile' /etc/fstab || echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab >/dev/null
+    sudo sysctl -q vm.swappiness=10; grep -q '^vm.swappiness' /etc/sysctl.conf || echo 'vm.swappiness=10' | sudo tee -a /etc/sysctl.conf >/dev/null
+    echo "swap added: $SZ"
+  else echo "swap NOT added: only ${FREE_GB} GB disk free"; fi
+fi
+swapon --show; free -m | head -3
 sudo tee /etc/systemd/system/tgfast.service > /dev/null <<'UNIT'
 [Unit]
 Description=Fast Telegram listener + /killv7 kill switch (night sell)
