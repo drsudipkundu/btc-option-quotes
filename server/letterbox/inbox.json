@@ -1,15 +1,6 @@
 {
  "commands": [
   {
-   "id": "2026-12-06-supervisor",
-   "t": 1796547194,
-   "do": "install",
-   "args": [
-    "install_supervisor.sh"
-   ],
-   "note": "6-Dec: supervisor (second safety layer) REPORT-ONLY: 13 checks every minute, problems to Telegram + email; GET only, never an order; bot untouched"
-  },
-  {
    "id": "2026-12-06-estop2",
    "t": 1796551488,
    "do": "install",
@@ -53,6 +44,15 @@
     "install_edgegauge.sh"
    ],
    "note": "7-Dec: EDGE GAUGE watch-only (Delta + Deribit, public data). Measures nightly ~23:27 and sends one Telegram line; changes no size, no orders, trading bots untouched."
+  },
+  {
+   "id": "2026-12-07-dnights",
+   "t": 1796633104,
+   "do": "install",
+   "args": [
+    "install_deribitnights.sh"
+   ],
+   "note": "7-Dec: ONE-OFF data job - Deribit night ATM straddles 1 Oct-6 Dec from public trade history (for Delta vs Deribit gauge comparison). No account, no orders, no bot touched."
   }
  ]
 }
