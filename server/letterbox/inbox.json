@@ -1,15 +1,6 @@
 {
  "commands": [
   {
-   "id": "2026-12-07-killv7",
-   "t": 1796615385,
-   "do": "install",
-   "args": [
-    "install_killv7.sh"
-   ],
-   "note": "7-Dec: /killv7 kill switch (one step, buys back everything at once) + fast Telegram listener + 2 GB swap file + memory report. Account must be flat. Self-tests first."
-  },
-  {
    "id": "2026-12-07-uioff",
    "t": 1796616496,
    "do": "install",
@@ -51,6 +42,15 @@
    "do": "install",
    "args": [
     "show_deribitnights.sh"
+   ],
+   "note": "7-Dec: read-only - shows the night lines of the Deribit job (the result mail cut them off). Changes nothing."
+  },
+  {
+   "id": "2026-12-07-dshow2",
+   "t": 1796634254,
+   "do": "install",
+   "args": [
+    "install_showdnights.sh"
    ],
    "note": "7-Dec: read-only - shows the night lines of the Deribit job (the result mail cut them off). Changes nothing."
   }
