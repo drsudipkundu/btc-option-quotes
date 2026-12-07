@@ -1,15 +1,6 @@
 {
  "commands": [
   {
-   "id": "2026-12-07-edge",
-   "t": 1796632562,
-   "do": "install",
-   "args": [
-    "install_edgegauge.sh"
-   ],
-   "note": "7-Dec: EDGE GAUGE watch-only (Delta + Deribit, public data). Measures nightly ~23:27 and sends one Telegram line; changes no size, no orders, trading bots untouched."
-  },
-  {
    "id": "2026-12-07-dnights",
    "t": 1796633104,
    "do": "install",
@@ -53,6 +44,15 @@
     "install_edgehook2.sh"
    ],
    "note": "7-Dec: edge hook fix (still OFF): size-up multiplies the night's size x1.5 capped at 1.5, exactly as backtested. Self-tests, restarts nightlive."
+  },
+  {
+   "id": "2026-12-07-touchhalf",
+   "t": 1796642236,
+   "do": "install",
+   "args": [
+    "install_touchhalf.sh"
+   ],
+   "note": "7-Dec (Sudip): touch strangle HALF size for now (size_mult 1.0 -> 0.5). Refuses if not flat; restarts nightlive."
   }
  ]
 }
