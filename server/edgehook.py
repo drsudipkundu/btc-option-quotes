@@ -1,7 +1,8 @@
 """edgehook.py (7-Dec-2026, Sudip) - EDGE GAUGE size-up for the LIVE night sell (v7), version (e), double check.
 Rule agreed 7-Dec:  trend leg x1.5 when  Deribit gauge > 1.5  AND  Delta gauge > 1.3
   - Deribit missing -> Delta alone must be > 1.4;  Delta missing -> no size-up;  both missing or the two differ by more than
-    25 % -> no size-up + warning;  never above x1.5 (an already-flagged night stays x1.5);  needs a far option on offer
+    25 % -> no size-up + warning;  the night's own size multiplier is MULTIPLIED by 1.5 and capped at 1.5 (as backtested,
+    version e): unflagged 0.5 -> 0.75, flagged-unhedged 1.0 -> 1.5, flagged 1.5 stays 1.5;  needs a far option on offer
     beyond the strike (same check as flag size-ups).
 Gauges come from edgegauge.py (state/edge_gauge.json, measured 23:26-23:29 IST); a reading older than 40 min is ignored.
 SWITCH: state/night_edge.json {"on": true|false}. OFF (default): nothing changes, the decision is only logged and reported.
@@ -9,7 +10,7 @@ Acts only on the live seller (label NLIVE...), only on the trend leg. Any error 
 import os, json, csv, time, datetime as dt
 
 H = os.environ.get("BOT_HOME", os.path.expanduser("~/deltabot"))
-DEF = dict(on=False, deribit=1.5, delta=1.3, delta_alone=1.4, mult=1.5, max_ratio=1.25, max_age_min=40)
+DEF = dict(on=False, deribit=1.5, delta=1.3, delta_alone=1.4, mult=1.5, cap=1.5, max_ratio=1.25, max_age_min=40)
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
 
 
@@ -58,19 +59,20 @@ def apply(bot, now, tag, o, spot, rq, rnote):
     c = conf(); S = bot.S; night = S.get("night")
     yes, why = decide(gauge(now.timestamp(), c), c)
     m0 = float(S.get("rich_mult", 1.0)) if S.get("rich_night") == night else 1.0
+    m1 = min(m0 * c["mult"], c["cap"])
     act = "no change"
-    if yes and m0 >= c["mult"]:
-        act = "already x%.1f from the flags - stays x%.1f" % (m0, m0); yes = False
+    if yes and m1 <= m0 + 1e-9:
+        act = "already x%.2g from the flags - stays x%.2g" % (m0, m0); yes = False
     elif yes and callable(getattr(bot, "hedge_ok", None)) and not bot.hedge_ok(o, spot):
         act = "no far option on offer beyond the strike - no size-up"; yes = False
     new = rq
     if yes:
         if c["on"]:
-            new = rq / m0 * c["mult"]
-            S["rich_night"], S["rich_mult"] = night, c["mult"]
-            act = "trend leg x%.1f (%.4g -> %.4g)" % (c["mult"], rq, new)
+            new = rq / m0 * m1
+            S["rich_night"], S["rich_mult"] = night, m1
+            act = "trend leg size x%.2g -> x%.2g (%.4g -> %.4g)" % (m0, m1, rq, new)
         else:
-            act = "WOULD size trend leg x%.1f (switched off - not applied)" % c["mult"]
+            act = "WOULD change trend leg size x%.2g -> x%.2g (switched off - not applied)" % (m0, m1)
     msg = "edge gauge: %s -> %s" % (why, act)
     try:
         bot.log("%s %s" % (bot.lab, msg))
@@ -88,7 +90,7 @@ def apply(bot, now, tag, o, spot, rq, rnote):
     if S.get("edge_told") != night and (yes or "WARNING" in why or "WOULD" in act):
         S["edge_told"] = night
         try:
-            bot.notify("%s EDGE GAUGE %s" % (bot.lab, "ON: trend leg x%.1f tonight" % c["mult"] if (yes and c["on"]) else
+            bot.notify("%s EDGE GAUGE %s" % (bot.lab, "ON: trend leg x%.2g tonight" % m1 if (yes and c["on"]) else
                                                ("would size up (switched off)" if "WOULD" in act else "warning")), msg)
         except Exception:
             pass

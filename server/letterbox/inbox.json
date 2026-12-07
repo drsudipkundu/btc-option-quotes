@@ -1,15 +1,6 @@
 {
  "commands": [
   {
-   "id": "2026-12-07-guard",
-   "t": 1796628401,
-   "do": "install",
-   "args": [
-    "install_guardwatch.sh"
-   ],
-   "note": "7-Dec: live position GUARD as its own small program (every 10 min, read-only), first step before nightbot's 11 paper copies can be stopped. Trading bots untouched."
-  },
-  {
    "id": "2026-12-07-edge",
    "t": 1796632562,
    "do": "install",
@@ -53,6 +44,15 @@
     "install_edgehook.sh"
    ],
    "note": "7-Dec: edge gauge size-up rule built into live v7, INSTALLED SWITCHED OFF (only reports what it would do). Deribit>1.5 AND Delta>1.3 -> trend x1.5. Refuses if not flat; self-tests; restarts nightlive."
+  },
+  {
+   "id": "2026-12-07-edgehook2",
+   "t": 1796637693,
+   "do": "install",
+   "args": [
+    "install_edgehook2.sh"
+   ],
+   "note": "7-Dec: edge hook fix (still OFF): size-up multiplies the night's size x1.5 capped at 1.5, exactly as backtested. Self-tests, restarts nightlive."
   }
  ]
 }
