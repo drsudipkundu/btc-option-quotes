@@ -1,0 +1,2 @@
+slot_utc,slot_ist,tag,reason,logged_utc
+2026-12-06T23:30:00+00:00,2026-12-07T05:00:00+05:30,halfhour,no snapshot in this half-hour (scheduled run skipped or very late),2026-12-07T01:00:32+00:00
