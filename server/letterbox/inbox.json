@@ -1,15 +1,6 @@
 {
  "commands": [
   {
-   "id": "2026-12-06-estop2",
-   "t": 1796551488,
-   "do": "install",
-   "args": [
-    "install_estop.sh"
-   ],
-   "note": "6-Dec (resent): EXCHANGE STOP on Delta while a sold option is unprotected (reduce-only stop-limit buy-back, BTC trigger 0.5% beyond the sold strike, cancelled when protected). Account must be flat. Self-tests first."
-  },
-  {
    "id": "2026-12-07-killv7",
    "t": 1796615385,
    "do": "install",
@@ -53,6 +44,15 @@
     "install_deribitnights.sh"
    ],
    "note": "7-Dec: ONE-OFF data job - Deribit night ATM straddles 1 Oct-6 Dec from public trade history (for Delta vs Deribit gauge comparison). No account, no orders, no bot touched."
+  },
+  {
+   "id": "2026-12-07-dshow",
+   "t": 1796633609,
+   "do": "install",
+   "args": [
+    "show_deribitnights.sh"
+   ],
+   "note": "7-Dec: read-only - shows the night lines of the Deribit job (the result mail cut them off). Changes nothing."
   }
  ]
 }
