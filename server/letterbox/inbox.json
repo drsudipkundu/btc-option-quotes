@@ -1,15 +1,6 @@
 {
  "commands": [
   {
-   "id": "2026-12-06-npair",
-   "t": 1796544000,
-   "do": "install",
-   "args": [
-    "install_1206.sh"
-   ],
-   "note": "6-Dec: no-profit pair rule (wait till 02:30, exit on strike touch, hand protection to an unprotected leg), same-option netting, named /cut (/cut C-BTC-49200 all), report worst-case fix. Refuses with an open position; self-tests first; restores on failure."
-  },
-  {
    "id": "2026-12-06-supervisor",
    "t": 1796547194,
    "do": "install",
@@ -53,6 +44,15 @@
     "install_guardwatch.sh"
    ],
    "note": "7-Dec: live position GUARD as its own small program (every 10 min, read-only), first step before nightbot's 11 paper copies can be stopped. Trading bots untouched."
+  },
+  {
+   "id": "2026-12-07-edge",
+   "t": 1796632562,
+   "do": "install",
+   "args": [
+    "install_edgegauge.sh"
+   ],
+   "note": "7-Dec: EDGE GAUGE watch-only (Delta + Deribit, public data). Measures nightly ~23:27 and sends one Telegram line; changes no size, no orders, trading bots untouched."
   }
  ]
 }
