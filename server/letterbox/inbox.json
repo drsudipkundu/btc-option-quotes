@@ -1,15 +1,6 @@
 {
  "commands": [
   {
-   "id": "2026-12-07-edgehook",
-   "t": 1796635231,
-   "do": "install",
-   "args": [
-    "install_edgehook.sh"
-   ],
-   "note": "7-Dec: edge gauge size-up rule built into live v7, INSTALLED SWITCHED OFF (only reports what it would do). Deribit>1.5 AND Delta>1.3 -> trend x1.5. Refuses if not flat; self-tests; restarts nightlive."
-  },
-  {
    "id": "2026-12-07-edgehook2",
    "t": 1796637693,
    "do": "install",
@@ -53,6 +44,15 @@
     "install_pair.sh"
    ],
    "note": "8-Dec (Sudip): stage 30 chain-aware protection buying for the opposite leg (re-sent, the morning request timed out). Refuses if not flat; self-tests; restarts nightlive."
+  },
+  {
+   "id": "2026-12-08-pair3",
+   "t": 1796735041,
+   "do": "install",
+   "args": [
+    "install_pair.sh"
+   ],
+   "note": "8-Dec (Sudip): stage 30 chain-aware protection buying for the opposite leg (third send, earlier requests timed out). Refuses if not flat; self-tests; restarts nightlive."
   }
  ]
 }
