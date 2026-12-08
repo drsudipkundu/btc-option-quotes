@@ -1,15 +1,6 @@
 {
  "commands": [
   {
-   "id": "2026-12-07-dshow2",
-   "t": 1796634254,
-   "do": "install",
-   "args": [
-    "install_showdnights.sh"
-   ],
-   "note": "7-Dec: read-only - shows the night lines of the Deribit job (the result mail cut them off). Changes nothing."
-  },
-  {
    "id": "2026-12-07-edgehook",
    "t": 1796635231,
    "do": "install",
@@ -53,6 +44,15 @@
     "install_pair.sh"
    ],
    "note": "8-Dec (Sudip): stage 30 chain-aware protection buying for the opposite leg (looks at the order book first, picks sale+protection as a pair, keeps unsold protection for the next try). Refuses if not flat; self-tests; restarts nightlive."
+  },
+  {
+   "id": "2026-12-08-pair2",
+   "t": 1796731062,
+   "do": "install",
+   "args": [
+    "install_pair.sh"
+   ],
+   "note": "8-Dec (Sudip): stage 30 chain-aware protection buying for the opposite leg (re-sent, the morning request timed out). Refuses if not flat; self-tests; restarts nightlive."
   }
  ]
 }
