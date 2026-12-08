@@ -1,15 +1,6 @@
 {
  "commands": [
   {
-   "id": "2026-12-07-dshow",
-   "t": 1796633609,
-   "do": "install",
-   "args": [
-    "show_deribitnights.sh"
-   ],
-   "note": "7-Dec: read-only - shows the night lines of the Deribit job (the result mail cut them off). Changes nothing."
-  },
-  {
    "id": "2026-12-07-dshow2",
    "t": 1796634254,
    "do": "install",
@@ -53,6 +44,15 @@
     "install_stage28_29.sh"
    ],
    "note": "7-Dec (Sudip OK): stage 28 far strike 0.15 + stage 29 split step 2.0% (settings only, live + v6 paper). Refuses if not flat; self-test; restarts nightlive."
+  },
+  {
+   "id": "2026-12-08-pair",
+   "t": 1796707053,
+   "do": "install",
+   "args": [
+    "install_pair.sh"
+   ],
+   "note": "8-Dec (Sudip): stage 30 chain-aware protection buying for the opposite leg (looks at the order book first, picks sale+protection as a pair, keeps unsold protection for the next try). Refuses if not flat; self-tests; restarts nightlive."
   }
  ]
 }
