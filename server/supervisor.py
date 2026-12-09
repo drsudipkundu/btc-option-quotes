@@ -145,7 +145,13 @@ def run_checks(E, st):
     act = E.service_active("nightlive")
     if act is False:
         P["S1-down"] = "nightlive is NOT running (systemd says not active)"
-    if so and E.margin_log_age() > 180:
+    def _age(l):                                   # 9-Dec-2026: seconds since this leg was sold (unknown -> old)
+        try:
+            return ts - dt.datetime.fromisoformat(str(l.get("t"))).timestamp()
+        except Exception:
+            return 1e9
+    # 9-Dec-2026 (Sudip): 5-minute grace - the margin log is not written while flat, so right after the 23:30 sale it looks old
+    if so and E.margin_log_age() > 180 and min(_age(l) for l in so) > 300:
         P["S1-frozen"] = "a position is open but the bot's per-minute margin log is %d min old (bot may be frozen)" % (E.margin_log_age() // 60)
     # S2 positions match (twice in a row)
     try:

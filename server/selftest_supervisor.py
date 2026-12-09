@@ -56,6 +56,8 @@ check(P == {}, "healthy night: no problem", P)
 # S1 down / frozen
 P, _ = run(Fake(T(1, 0, 7), good, orders=tp, active=False)); check("S1-down" in P, "bot not running reported")
 P, _ = run(Fake(T(1, 0, 7), good, orders=tp, mage=400)); check("S1-frozen" in P, "frozen bot reported")
+P, _ = run(Fake(T(23, 32), good, orders=tp, mage=50000)); check("S1-frozen" not in P, "9-Dec grace: sale 2 min ago and an old margin log -> not called frozen")
+P, _ = run(Fake(T(23, 37), good, orders=tp, mage=50000)); check("S1-frozen" in P, "9-Dec grace: still old 7 min after the sale -> frozen reported")
 # S2 mismatch only on the 2nd look
 st = {}
 P, st = run(Fake(T(1, 0, 7), good, orders=tp, pos={sold["sym"]: -40, wing["sym"]: 50}), st); check("S2-mismatch" not in P, "first mismatch look: wait")
