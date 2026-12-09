@@ -53,6 +53,15 @@
     "install_pair.sh"
    ],
    "note": "8-Dec (Sudip): stage 30 chain-aware protection buying for the opposite leg (third send, earlier requests timed out). Refuses if not flat; self-tests; restarts nightlive."
+  },
+  {
+   "id": "2026-12-09-s31s34",
+   "t": 1796807941,
+   "do": "install",
+   "args": [
+    "install_s31s32.sh"
+   ],
+   "note": "9-Dec (Sudip OK): stage 31 third leg (switch OFF) + stage 34 touch-strangle money check, stage 32 exit-instead-of-protect (ON), stage 33 behaviour monitor (report+alarm only), plus edge gauge log print. Each stage refuses if not flat, self-tests, restores on failure; restarts nightlive + nightv6."
   }
  ]
 }
