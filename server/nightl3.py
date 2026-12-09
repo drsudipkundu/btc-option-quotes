@@ -12,17 +12,16 @@ Order rules = the bot's existing smart, chain-aware, hedge-first rules (oppfirst
   handed back to the normal sell-back when the window ends; smart seller / smart hedge buyer / price limits / size limits /
   night caps / brakes / exchange stop / kill switch all apply as to every other leg.
 SWITCH  state/night_l3.json  {"mode": "off" | "on" | "auto"}   (installed "off")
-  auto = active only while state/night_behaviour.json says {"outside_more": true} (written by the behaviour monitor, not built
-  yet -> auto is inactive until Sudip approves that rule).
+  auto = fires at the touch only for the quantity the free money in the account covers at that moment (9-Dec-2026, Sudip:
+  no money parked in advance; the touch strangle firing is the early warning for the sweep bots). on = no money check.
 Backtest: Drive strangle/fresh_engine_v7_2026-12-07/l3_third_strangle_test_2026-12-08.zip (10 nights in 6.9 years).
 """
 import os, json, math, time
 
 HOME = os.environ.get("BOT_HOME", os.path.expanduser("~/deltabot"))
 CFG_F = os.path.join(HOME, "state", "night_l3.json")
-BEH_F = os.path.join(HOME, "state", "night_behaviour.json")
 C = 0.001
-DEF = dict(mode="off", size_mult=1.0, k=1.5, wing=0.03, min_left_s=7200, min_d=0.003, retry_s=300)
+DEF = dict(mode="off", size_mult=1.0, k=1.5, wing=0.03, min_left_s=7200, min_d=0.003, retry_s=300, money_safety=1.1)
 
 
 def lcfg():
@@ -35,18 +34,29 @@ def lcfg():
 
 
 def active(cfg=None):
-    """(active?, why)"""
+    """(active?, why).  on = always fires at the touch; auto (9-Dec-2026, Sudip) = fires at the touch only for the quantity the
+    free money in the account covers at that moment (nothing reserved in advance; see _money_fit)"""
     m = str((cfg or lcfg()).get("mode", "off")).lower()
     if m == "on":
         return True, "on"
     if m == "auto":
-        try:
-            if json.load(open(BEH_F)).get("outside_more") is True:
-                return True, "auto: behaviour monitor says BTC is ending outside the range more often"
-        except Exception:
-            pass
-        return False, "auto: behaviour monitor has not switched it on"
+        return True, "auto"
     return False, "off"
+
+
+def _money_fit(self, cfg, spot, ref, sell_n):
+    """auto mode: how many lots the free money covers. Money per lot = the full gap between the sold strike and its protection
+    (the most one protected lot can lose) + the protection's price (taken as no more than the sale price), x money_safety.
+    Returns (lots, available USD or None, USD per lot)."""
+    per = (float(cfg["wing"]) * spot * 1.15 + float(ref)) * C * float(cfg.get("money_safety", 1.1))
+    av = None
+    try:
+        av = self._avail()
+    except Exception:
+        av = None
+    if av is None:
+        return 0, None, per
+    return min(int(sell_n), int(max(0.0, av) / per + 1e-9)), av, per
 
 
 def floor_c(q):
@@ -201,6 +211,20 @@ def tick(self, now, spot, ch, ind, guard=None, is_full=None, min_bid=10.0):
             _hold(self, nt, time.time() + max(0.0, left - float(cfg["min_left_s"])))
             self.save()
             return True
+        if why == "auto":                                # money check: only what the free money covers now
+            fit_n, av, per = _money_fit(self, cfg, spot, ref, sell_n)
+            if fit_n < sell_n:
+                L["money_short"] = True
+                if fit_n < 1:
+                    tell("money", "%s: free money %s USD does not cover even one lot (about %.2f USD per 0.001 BTC). Nothing bought; trying every %d min" % (
+                        nm, "cannot be read," if av is None else "%.2f" % av, per, int(cfg["retry_s"]) // 60))
+                    _hold(self, nt, time.time() + max(0.0, left - float(cfg["min_left_s"])))
+                    self.save()
+                    return True
+                tell("money_part", "%s: free money %.2f USD covers %.3f of %.3f BTC now (about %.2f USD per 0.001 BTC); selling that much, rest retried every %d min" % (
+                    nm, av, fit_n * C, sell_n * C, per, int(cfg["retry_s"]) // 60))
+                sell_n = fit_n
+                new_n = max(0, min(new_n, sell_n - have_n))
         if guard is not None:
             try:
                 pos = self.cl.positions()

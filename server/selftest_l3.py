@@ -39,8 +39,6 @@ def start(mode=None, beh=None, max_open=20.0):
     jw("night_touch.json", dict(on=True, size_mult=0.5))
     if mode is not None:
         jw("night_l3.json", dict(mode=mode))
-    if beh is not None:
-        jw("night_behaviour.json", beh)
     tick(n, c3, clock, 2330, I=indo())
     kput = max(l["strike"] for l in n.S["legs"] if l["dir"] == "S" and l["side"] == "PE" and l["kind"] == "main")
     tick(n, c3, clock, 30, spot=kput - 50.0, I=indo())
@@ -96,19 +94,29 @@ check("L2 never sells a strike the bot holds as protection; the third leg stays 
 # ---- L3 once per night
 nxt(n); tick(n, cl, clock, 200, spot=ko - 400.0, I=indo())
 check("L3 only once per night", len(l3_sold(n)) == 1, l3_sold(n))
-# ---- L4 auto
+# ---- L4 auto = money check at the touch
 n, cl, msgs, clock = start("auto")
-ko = touch_legs(n, "PE")[0]["strike"]
+ko = touch_legs(n, "PE")[0]["strike"]; i0 = len(cl.placed)
 tick(n, cl, clock, 130, spot=ko - 50.0, I=indo())
-check("L4 auto without the behaviour monitor: inactive", not l3_sold(n), l3_sold(n))
-n, cl, msgs, clock = start("auto", beh=dict(outside_more=True))
-ko = touch_legs(n, "PE")[0]["strike"]
+check("L4 auto, free money cannot be read: nothing bought or sold, told", not l3_sold(n) and not puts(cl, "buy", i0) and any("free money" in m for m in msgs), [m[:90] for m in msgs if "third" in m])
+n, cl, msgs, clock = start("auto"); n._avail = lambda: 1.0
+ko = touch_legs(n, "PE")[0]["strike"]; i0 = len(cl.placed)
 tick(n, cl, clock, 130, spot=ko - 50.0, I=indo())
-check("L4 auto with the monitor saying yes: active", len(l3_sold(n)) == 1, l3_sold(n))
-n, cl, msgs, clock = start("auto", beh=dict(outside_more=False))
-ko = touch_legs(n, "PE")[0]["strike"]
+check("L4 auto, almost no free money: nothing bought or sold", not l3_sold(n) and not puts(cl, "buy", i0), l3_sold(n))
+n, cl, msgs, clock = start("auto"); n._avail = lambda: 100000.0
+ko = touch_legs(n, "PE")[0]["strike"]; q2 = touch_legs(n, "PE")[0]["qty"]
 tick(n, cl, clock, 130, spot=ko - 50.0, I=indo())
-check("L4 auto with the monitor saying no: inactive", not l3_sold(n), l3_sold(n))
+check("L4 auto, plenty of free money: full quantity sold", abs(sum(l["qty"] for l in l3_sold(n)) - q2) < 1e-9, l3_sold(n))
+n, cl, msgs, clock = start("auto"); n._avail = lambda: 60.0
+ko = touch_legs(n, "PE")[0]["strike"]; q2 = touch_legs(n, "PE")[0]["qty"]
+tick(n, cl, clock, 130, spot=ko - 50.0, I=indo())
+qa = sum(l["qty"] for l in l3_sold(n)); wa = sum(l["qty"] for l in n.S["legs"] if l.get("kind") == "wing" and l.get("l3") and not l.get("closed"))
+per = (0.03 * (ko - 50.0) * 1.15) * 0.001 * 1.1
+check("L4 auto, some free money: sells only what the money covers, protection = sold", 0 < qa < q2 and qa <= 60.0 / per * 0.001 + 1e-9 and abs(wa - qa) < 1e-9, (qa, wa, q2, 60.0 / per * 0.001))
+n._avail = lambda: 100000.0
+nxt(n); tick(n, cl, clock, 136, spot=ko - 50.0, I=indo())
+qb = sum(l["qty"] for l in l3_sold(n)); wb = sum(l["qty"] for l in n.S["legs"] if l.get("kind") == "wing" and l.get("l3") and not l.get("closed"))
+check("L4 auto, money arrives later (sweep): the rest is sold on the next try, protected", abs(qb - q2) < 1e-9 and abs(wb - q2) < 1e-9, (qb, wb, q2))
 # ---- L5 nobody bids: nothing bought, told once; bidder returns -> protected sale
 n, cl, msgs, clock = start("on")
 ko = touch_legs(n, "PE")[0]["strike"]; i0 = len(cl.placed); cl.nobid = set(range(48000, 60001, 200))
