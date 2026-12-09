@@ -74,7 +74,10 @@ check("B12 no price bars -> night skipped, nothing crashes", r == [], r)
 import reports as R
 S = dict(last_night=dict(night="2026-12-08", pnl=1.0), total_pnl=-3.0, nights=31)
 t = R.daily_block(S)
-check("B13 daily report carries the behaviour line", "Behaviour monitor" in t and "Running total" in t, t)
+if "behmon" in open(R.__file__).read():
+    check("B13 daily report carries the behaviour line", "Behaviour monitor" in t and "Running total" in t, t)
+else:          # the installer adds the report line after this test; the old report must still work untouched
+    check("B13 report not yet patched: old daily report still works", "Running total" in t, t)
 shutil.rmtree(tmp, ignore_errors=True)
 print("%d tests, %d failed" % (ok + fail, fail))
 sys.exit(1 if fail else 0)

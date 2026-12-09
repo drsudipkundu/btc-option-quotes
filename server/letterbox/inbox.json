@@ -62,6 +62,15 @@
     "install_s31s32.sh"
    ],
    "note": "9-Dec (Sudip OK): stage 31 third leg (switch OFF) + stage 34 touch-strangle money check, stage 32 exit-instead-of-protect (ON), stage 33 behaviour monitor (report+alarm only), plus edge gauge log print. Each stage refuses if not flat, self-tests, restores on failure; restarts nightlive + nightv6."
+  },
+  {
+   "id": "2026-12-09-behmon2",
+   "t": 1796809043,
+   "do": "install",
+   "args": [
+    "install_behmon.sh"
+   ],
+   "note": "9-Dec: stage 33 behaviour monitor again (report + alarm only; its test now passes before the report line is added). No trading bot restarted."
   }
  ]
 }
