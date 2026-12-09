@@ -98,6 +98,15 @@
     "install_supgrace.sh"
    ],
    "note": "9-Dec (Sudip OK): supervisor S1 5-minute grace after a sale (stops the nightly false 'frozen' alarm at 23:31). Report-only, no trading change."
+  },
+  {
+   "id": "2026-12-09-supgrace2",
+   "t": 1796819608,
+   "do": "install",
+   "args": [
+    "install_supgrace.sh"
+   ],
+   "note": "9-Dec: supervisor S1 5-minute grace (re-sent: the first request expired while the server was not syncing). Report-only, no trading change."
   }
  ]
 }
