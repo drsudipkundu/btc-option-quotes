@@ -3,6 +3,7 @@ import os, sys, json, time
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 exec(open(os.path.join(HERE, "selftest_v7.py")).read().split("# ---------------- T0")[0], globals())
 import nightl3 as L3, nighttouch as NT
+LV.LiveNight._avail = lambda self: 1e6          # 9-Dec stage 34: plenty of free money unless a test says otherwise
 
 
 class Fake3(Fake):
@@ -95,7 +96,7 @@ check("L2 never sells a strike the bot holds as protection; the third leg stays 
 nxt(n); tick(n, cl, clock, 200, spot=ko - 400.0, I=indo())
 check("L3 only once per night", len(l3_sold(n)) == 1, l3_sold(n))
 # ---- L4 auto = money check at the touch
-n, cl, msgs, clock = start("auto")
+n, cl, msgs, clock = start("auto"); n._avail = lambda: None
 ko = touch_legs(n, "PE")[0]["strike"]; i0 = len(cl.placed)
 tick(n, cl, clock, 130, spot=ko - 50.0, I=indo())
 check("L4 auto, free money cannot be read: nothing bought or sold, told", not l3_sold(n) and not puts(cl, "buy", i0) and any("free money" in m for m in msgs), [m[:90] for m in msgs if "third" in m])

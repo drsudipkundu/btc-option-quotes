@@ -11,13 +11,16 @@ it passes the size limits; until then the bot keeps watching (every tick) until 
 Each side is sold at most once per night; strikes are worked out from the BTC price at the moment that side is sold.
 Backtest: Drive backtest-lab-btc/strangle/both_legs_touch_all_scenarios_2026-12-05 (vol1.5, 3 %: +400/+800 Rs/yr per 0.01, 35 trades).
 Settings: state/night_touch.json  {"on": true, "size_mult": 1.0, "k": 1.5, "wing": 0.03, "min_left_s": 7200, "min_d": 0.003}
+9-Dec-2026 stage 34 (Sudip): MONEY CHECK - before each side is sold the bot reads the free money in the account and sells only what it
+covers: per 0.001 BTC = (gap to the protection 3 % x BTC x 1.15 + the sale price) x 1.1. The rest of that side is retried every 5 min
+until 2 h before expiry (money a sweep brings later is used). Balance unreadable -> nothing sold, told, retried. "money_check": false = old way.
 """
 import os, json, math
 
 HOME = os.environ.get("BOT_HOME", os.path.expanduser("~/deltabot"))
 CFG_F = os.path.join(HOME, "state", "night_touch.json")
 C = 0.001
-DEF = dict(on=True, size_mult=1.0, k=1.5, wing=0.03, min_left_s=7200, min_d=0.003)
+DEF = dict(on=True, size_mult=1.0, k=1.5, wing=0.03, min_left_s=7200, min_d=0.003, money_check=True, money_safety=1.1)
 SOLD_KINDS = ("main", "extra")
 
 
@@ -60,6 +63,18 @@ def pick(ch, typ, tgt, full, is_full, min_bid):
         if float(o.get("bid") or 0) >= min_bid:
             return o
     return None
+
+
+def money_fit(self, spot, price, wing, n, safety=1.1):
+    """(lots the free money covers, free USD or None, USD per lot)"""
+    per = (float(wing) * spot * 1.15 + float(price)) * C * float(safety)
+    try:
+        av = self._avail()
+    except Exception:
+        av = None
+    if av is None:
+        return 0, None, per
+    return min(int(n), int(max(0.0, av) / per + 1e-9)), av, per
 
 
 def tick(self, now, spot, ch, ind, guard=None, is_full=None, min_bid=10.0):
@@ -144,14 +159,29 @@ def _tick_touch(self, now, spot, ch, ind, guard=None, is_full=None, min_bid=10.0
         if not ok:
             changed |= tell(st, "hedge", "%s %d: no far option on offer within the hedge limit yet - still watching until 2 h before expiry" % (nm, o["strike"]))
             continue
+        qs = floor_c(q - float(st.get("sold", 0.0)))            # what is left to sell on this side
+        if qs < C - 1e-9:
+            st["done"] = True
+            continue
+        if cfg.get("money_check", True):
+            fit, av, per = money_fit(self, spot, float(o.get("bid") or 0), cfg["wing"], int(round(qs / C)), cfg.get("money_safety", 1.1))
+            if fit < 1:
+                st["next"] = _t.time() + 300
+                changed |= tell(st, "money", "%s: free money %s does not cover even 0.001 BTC (about %.2f USD per 0.001 BTC) - retried every 5 min" % (
+                    nm, "cannot be read" if av is None else "%.2f USD" % av, per))
+                continue
+            if fit * C < qs - 1e-9:
+                tell(st, "money_part", "%s: free money %.2f USD covers %.3f of %.3f BTC now (about %.2f USD per 0.001 BTC); selling that, rest retried every 5 min" % (
+                    nm, av, fit * C, qs, per))
+                qs = floor_c(fit * C)
         if guard is not None:
             try:
                 pos = self.cl.positions()
-                guard.check_order(o["sym"], "sell", q, False, pos)
+                guard.check_order(o["sym"], "sell", qs, False, pos)
                 lim = guard.limits()
-                if guard.open_btc(pos) + 2 * q > lim["max_open_btc"] + 1e-9:     # sold + its far option
-                    raise guard.LimitBreach("open %.3f + %.3f BTC is above the %.3f BTC total limit" % (guard.open_btc(pos), 2 * q, lim["max_open_btc"]))
-                n = int(round(q / C))
+                if guard.open_btc(pos) + 2 * qs > lim["max_open_btc"] + 1e-9:     # sold + its far option
+                    raise guard.LimitBreach("open %.3f + %.3f BTC is above the %.3f BTC total limit" % (guard.open_btc(pos), 2 * qs, lim["max_open_btc"]))
+                n = int(round(qs / C))
                 self._night_cap("sell", n)
                 self._night_cap("buy", n)
             except Exception as e:
@@ -161,14 +191,18 @@ def _tick_touch(self, now, spot, ch, ind, guard=None, is_full=None, min_bid=10.0
             nm, tr["sym"], tr["spot"], spot, d * 100, float(cfg["k"]), hv, left / 3600.0)
         self.cfg["wing"] = float(cfg["wing"])
         try:
-            l = self._open(now, spot, "touch", "touch", sd, o, q, "S", note)
+            l = self._open(now, spot, "touch", "touch", sd, o, qs, "S", note)
         finally:
             self.cfg["wing"] = saved_w
         changed = True
         if l:
-            st["done"] = True
+            st["sold"] = round(float(st.get("sold", 0.0)) + float(l.get("qty") or qs), 3)
             st["sym"] = o["sym"]
-            self.notify("%s touch strangle %s sold" % (self.lab, nm), "%s %.3f BTC; %s" % (o["sym"], q, note))
+            if st["sold"] >= q - 1e-9:
+                st["done"] = True
+            else:
+                st["next"] = _t.time() + 300
+            self.notify("%s touch strangle %s sold" % (self.lab, nm), "%s %.3f BTC (%.3f of %.3f on this side); %s" % (o["sym"], float(l.get("qty") or qs), st["sold"], q, note))
         else:
             st["tries"] += 1
             st["next"] = _t.time() + 300
