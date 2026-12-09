@@ -80,6 +80,15 @@
     "install_thinwatch.sh"
    ],
    "note": "9-Dec (Sudip OK): stage 35 thin-leg watch - information only (kept % of each sold leg after its protection, logged + one Telegram line). No trading change, no restart."
+  },
+  {
+   "id": "2026-12-09-thinwatch2",
+   "t": 1796814801,
+   "do": "install",
+   "args": [
+    "install_thinwatch.sh"
+   ],
+   "note": "9-Dec: stage 35 thin-leg watch again - the repo had an old copy of its test (my copying slip); information only, no trading change, no restart."
   }
  ]
 }

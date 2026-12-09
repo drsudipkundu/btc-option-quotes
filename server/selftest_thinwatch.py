@@ -28,7 +28,7 @@ check("W4 nothing new -> nothing written, no message", r == [] and len(msgs) == 
 L.append(dict(id=5, set="wing", kind="wing", side="CE", sym="C-BTC-53600", strike=53600, qty=0.045, dir="B", entry=7.1, t="2026-12-07T23:32:00", cover=3))
 state(L)
 r = T.record(msgs.append)
-check("W5 a protection bought later is picked up once", len(r) == 1 and r[0]["sold_sym"] == "C-BTC-51600" and abs(r[0]["kept_pct"] - 0.35) < 1e-9 and len(msgs) == 2, r)
+check("W5 a protection bought later is picked up once", len(r) == 1 and r[0]["sold_sym"] == "C-BTC-51600" and abs(r[0]["kept_pct"] - 0.42) < 1e-9 and len(msgs) == 2, r)
 state(L, night="2026-12-08")
 r = T.record(msgs.append)
 check("W6 a new night with the same leg numbers is logged again (key includes the night)", len(r) == 2, len(r))
