@@ -63,14 +63,14 @@ def pick(ch, typ, tgt, full, is_full, min_bid):
 
 
 def tick(self, now, spot, ch, ind, guard=None, is_full=None, min_bid=10.0):
-    """called from LiveNight.step every tick: the touch strangle, then (9-Dec-2026, stage 31) the third strangle (nightl3.py)"""
+    """called from LiveNight.step every tick: the touch strangle, then (9-Dec-2026, stage 31) the third leg (nightl3.py)"""
     a = _tick_touch(self, now, spot, ch, ind, guard=guard, is_full=is_full, min_bid=min_bid)
     b = False
     try:
         import nightl3
         b = nightl3.tick(self, now, spot, ch, ind, guard=guard, is_full=is_full, min_bid=min_bid)
     except Exception as e:
-        self.log("third strangle failed: %s" % e)
+        self.log("third leg failed: %s" % e)
     return bool(a or b)
 
 

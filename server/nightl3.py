@@ -1,4 +1,4 @@
-"""Third strangle for the LIVE night bot - stage 31 (9-Dec-2026, Sudip's decisions 8-Dec 22:15-22:21).
+"""Third leg for the LIVE night bot - stage 31 (9-Dec-2026, Sudip's decisions 8-Dec 22:15-22:21).
 
 Sequence of a night: 1st = the normal 23:30 sale; a sold strike is touched -> 2nd = the touch strangle (nighttouch.py).
 THIS MODULE: when BTC then touches the OUTER sold strike of the touch strangle (the one on the side BTC is moving to),
@@ -132,7 +132,7 @@ def tick(self, now, spot, ch, ind, guard=None, is_full=None, min_bid=10.0):
         _hold(self, nt, None)
         if L.get("sold", 0) < L["q"] - 1e-9 and not L.get("told_end"):
             L["told_end"] = True
-            self.notify("%s third strangle: %.3f of %.3f BTC sold" % (self.lab, L.get("sold", 0.0), L["q"]),
+            self.notify("%s third leg: %.3f of %.3f BTC sold" % (self.lab, L.get("sold", 0.0), L["q"]),
                         "window over (2 h before expiry); any protection left is handed to the normal sell-back")
         self.save()
         return True
@@ -148,7 +148,7 @@ def tick(self, now, spot, ch, ind, guard=None, is_full=None, min_bid=10.0):
         q = floor_c(float(tr.get("q") or 0) * float(cfg["size_mult"]))
         L = S["l3"] = dict(night=nt, trig=dict(sym=leg["sym"], strike=leg["strike"], side=leg["side"], spot=round(spot, 1), t=now.isoformat()),
                            q=q, sold=0.0, done=False, told=[], tries=0, next=0)
-        self.notify("%s third strangle armed (%s)" % (self.lab, why),
+        self.notify("%s third leg armed (%s)" % (self.lab, why),
                     "%s (outer strike of the touch strangle) touched at BTC %.0f; selling one more %s, %.3f BTC, protection first" % (
                         leg["sym"], spot, "put" if leg["side"] == "PE" else "call", q))
         self.save()
@@ -169,7 +169,7 @@ def tick(self, now, spot, ch, ind, guard=None, is_full=None, min_bid=10.0):
     def tell(key, msg):
         if key not in L["told"]:
             L["told"].append(key)
-            self.notify("%s third strangle waiting" % self.lab, msg)
+            self.notify("%s third leg waiting" % self.lab, msg)
 
     sig = hv * math.sqrt(max(left, 3600) / 86400.0 / 365.0)
     d = max(float(cfg["min_d"]), float(cfg["k"]) * sig)
@@ -199,7 +199,7 @@ def tick(self, now, spot, ch, ind, guard=None, is_full=None, min_bid=10.0):
             try:
                 c, new_n, sell_n, ref, w1 = OF._pair(self, spot, o, int(round(q_left / C)), have_n, dict(side=sd, kind="l3"))
             except Exception as e:
-                self.log("third strangle pair check failed (%s) - no order this try" % e)
+                self.log("third leg pair check failed (%s) - no order this try" % e)
                 c, new_n, sell_n, ref, w1 = None, 0, 0, 0.0, "book check failed"
             if c is not None:
                 break
@@ -251,7 +251,7 @@ def tick(self, now, spot, ch, ind, guard=None, is_full=None, min_bid=10.0):
             try:
                 self._buy_wings(now, spot, [pseudo])
             except Exception as e:
-                self.log("third strangle protection buy failed: %s" % e)
+                self.log("third leg protection buy failed: %s" % e)
             finally:
                 self.notify = real_notify
             for l in S["legs"][n0:]:
@@ -261,7 +261,7 @@ def tick(self, now, spot, ch, ind, guard=None, is_full=None, min_bid=10.0):
         q = floor_c(min(q_left, sell_n * C, max(0.0, _spare(self, nt))))
         if q >= C - 1e-9:
             id0 = S["next_id"]
-            note = "third strangle %s: %s touched at %.0f; now BTC %.0f, %.1f %% = %.1f x expected move (HV14 %.2f, %.1f h left); protected before the sale" % (
+            note = "third leg %s: %s touched at %.0f; now BTC %.0f, %.1f %% = %.1f x expected move (HV14 %.2f, %.1f h left); protected before the sale" % (
                 nm, L["trig"]["sym"], L["trig"]["spot"], spot, d * 100, float(cfg["k"]), hv, left / 3600.0)
             self._buy_wings = lambda *a, **k: None
             try:
@@ -284,7 +284,7 @@ def tick(self, now, spot, ch, ind, guard=None, is_full=None, min_bid=10.0):
     if L["sold"] >= L["q"] - 1e-9:
         L["done"] = True
         _hold(self, nt, None)
-        self.notify("%s third strangle %s sold" % (self.lab, nm), "%.3f BTC, protection %.3f BTC bought first (try %d)" % (
+        self.notify("%s third leg %s sold" % (self.lab, nm), "%.3f BTC, protection %.3f BTC bought first (try %d)" % (
             L["sold"], round(sum(w["qty"] for w in _wings(self, nt)), 3), L["tries"]))
     else:
         _hold(self, nt, time.time() + max(0.0, left - float(cfg["min_left_s"])))

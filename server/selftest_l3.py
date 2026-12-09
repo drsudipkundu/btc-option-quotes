@@ -1,4 +1,4 @@
-"""third strangle (stage 31) self-tests, 9-Dec-2026. v7 test harness: fake exchange, temp folder, no network, no real orders."""
+"""third leg (stage 31) self-tests, 9-Dec-2026. v7 test harness: fake exchange, temp folder, no network, no real orders."""
 import os, sys, json, time
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 exec(open(os.path.join(HERE, "selftest_v7.py")).read().split("# ---------------- T0")[0], globals())
@@ -79,7 +79,7 @@ n, cl, msgs, clock = start("on")
 ko = touch_legs(n, "PE")[0]["strike"]; q2 = touch_legs(n, "PE")[0]["qty"]; i0 = len(cl.placed)
 tick(n, cl, clock, 130, spot=ko - 50.0, I=indo())
 s3 = l3_sold(n); w3 = l3_wings(n)
-check("L2 on: third strangle sold on the moving (put) side only", len(s3) == 1 and s3[0]["side"] == "PE" and not [l for l in n.S["legs"] if l.get("set") == "l3" and l["side"] == "CE"], s3)
+check("L2 on: third leg sold on the moving (put) side only", len(s3) == 1 and s3[0]["side"] == "PE" and not [l for l in n.S["legs"] if l.get("set") == "l3" and l["side"] == "CE"], s3)
 check("L2 same quantity as the touch strangle", s3 and abs(s3[0]["qty"] - q2) < 1e-9, (s3 and s3[0]["qty"], q2))
 check("L2 strike about 1.5 x expected move below BTC, beyond the outer strike", s3 and s3[0]["strike"] < ko - 50.0 and s3[0]["strike"] < ko, (s3 and s3[0]["strike"], ko))
 pb = puts(cl, "buy", i0); ps = puts(cl, "sell", i0)
@@ -87,7 +87,7 @@ order = [p[1] for p in cl.placed[i0:] if p[0].startswith("P-")]
 check("L2 protection bought BEFORE the sale", order[:2] == ["buy", "sell"], order)
 check("L2 protection = sold quantity, about 3 % beyond, pointing at the sold leg", w3 and abs(sum(w["qty"] for w in w3) - s3[0]["qty"]) < 1e-9 and all(w["cover"] == s3[0]["id"] for w in w3)
       and abs((s3[0]["strike"] - w3[0]["strike"]) / (ko - 50.0) - 0.03) < 0.007, [(w["strike"], w["qty"], w["cover"]) for w in w3])
-check("L2 told: armed + sold", any("third strangle armed" in m for m in msgs) and any("third strangle put sold" in m for m in msgs), [m[:60] for m in msgs if "third" in m])
+check("L2 told: armed + sold", any("third leg armed" in m for m in msgs) and any("third leg put sold" in m for m in msgs), [m[:60] for m in msgs if "third" in m])
 check("L2 hedge setting restored after the sale", abs(n.cfg["wing"] - 0.04) < 1e-9 and n.cfg.get("further", 4) == 4, (n.cfg["wing"], n.cfg.get("further")))
 heldB = set(l["sym"] for l in n.S["legs"] if l["dir"] == "B" and l["id"] < s3[0]["id"] and l.get("l3") is None)
 check("L2 never sells a strike the bot holds as protection; the third leg stays its own open leg", s3[0]["sym"] not in heldB and not s3[0]["closed"], (s3[0]["sym"], heldB))
@@ -123,7 +123,7 @@ ko = touch_legs(n, "PE")[0]["strike"]; i0 = len(cl.placed); cl.nobid = set(range
 tick(n, cl, clock, 130, spot=ko - 50.0, I=indo())
 check("L5 no bidder: no protection bought, nothing sold", not puts(cl, "buy", i0) and not l3_sold(n) and not l3_wings(n, False), puts(cl, "buy", i0))
 nxt(n); tick(n, cl, clock, 136, spot=ko - 50.0, I=indo())
-check("L5 told once", sum("third strangle waiting" in m and "books checked" in m for m in msgs) == 1, [m[:80] for m in msgs if "third" in m])
+check("L5 told once", sum("third leg waiting" in m and "books checked" in m for m in msgs) == 1, [m[:80] for m in msgs if "third" in m])
 cl.nobid = set(); nxt(n); tick(n, cl, clock, 141, spot=ko - 50.0, I=indo())
 check("L5 bidder back: sold, protected", len(l3_sold(n)) == 1 and abs(sum(w["qty"] for w in l3_wings(n)) - l3_sold(n)[0]["qty"]) < 1e-9, (l3_sold(n), l3_wings(n)))
 # ---- L6 bidder vanishes after the protection is bought: protection KEPT, used on the next try
@@ -157,8 +157,8 @@ n, cl, msgs, clock = start("on")
 ko = touch_legs(n, "PE")[0]["strike"]; i0 = len(cl.placed)
 jw("limits.json", dict(max_order_btc=5.0, max_open_btc=0.01, daily_loss_usd=6000.0, max_sold_night_btc=2.0, max_bought_night_btc=2.0))
 tick(n, cl, clock, 130, spot=ko - 50.0, I=indo())
-check("L9 size limit: nothing bought or sold, told", not puts(cl, "buy", i0) and not l3_sold(n) and any("third strangle waiting" in m and "size limit" in m for m in msgs), [m[:90] for m in msgs if "third" in m])
-# ---- L10 a failure inside the third strangle never breaks the touch strangle
+check("L9 size limit: nothing bought or sold, told", not puts(cl, "buy", i0) and not l3_sold(n) and any("third leg waiting" in m and "size limit" in m for m in msgs), [m[:90] for m in msgs if "third" in m])
+# ---- L10 a failure inside the third leg never breaks the touch strangle
 n, cl, msgs, clock = setup(v7=dict(split=False)); c3 = Fake3(); n.cl = c3
 jw("limits.json", dict(max_order_btc=5.0, max_open_btc=20.0, daily_loss_usd=6000.0, max_sold_night_btc=2.0, max_bought_night_btc=2.0))
 jw("night_touch.json", dict(on=True, size_mult=0.5)); jw("night_l3.json", dict(mode="on"))
@@ -170,7 +170,7 @@ try:
     tick(n, c3, clock, 30, spot=kput - 50.0, I=indo())
 finally:
     L3.tick = real
-check("L10 third strangle error: touch strangle still sold", len(touch_legs(n)) == 2, touch_legs(n))
+check("L10 third leg error: touch strangle still sold", len(touch_legs(n)) == 2, touch_legs(n))
 # ---- L11 the third leg does not re-trigger the touch strangle, and books match
 n, cl, msgs, clock = start("on")
 ko = touch_legs(n, "PE")[0]["strike"]
