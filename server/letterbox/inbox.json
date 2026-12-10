@@ -1,13 +1,13 @@
 {
  "commands": [
   {
-   "id": "2026-12-10-s3637",
-   "t": 1796888758,
+   "id": "2026-12-10-lbfix",
+   "t": 1796889732,
    "do": "install",
    "args": [
-    "install_s3637.sh"
+    "install_lbfix.sh"
    ],
-   "note": "10-Dec: stages 36 + 37 together (why-no-sale + supervisor fixes; either-window quiet-day rule at 1x size). One approval."
+   "note": "10-Dec: letterbox fix - read the LAST 10 requests; warn when a new install replaces a waiting one. No bot restart, no trading file."
   }
  ]
 }

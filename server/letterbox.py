@@ -317,8 +317,12 @@ def request_install(cid, args, note, sha):
     if not re.fullmatch(r"[0-9a-f]{40}", sha or ""):
         return "REFUSED: no repository version"
     note = re.sub(r"[^\x20-\x7e]", " ", str(note or ""))[:400] or "(no description given)"
+    old = jload(PEND_F)
+    swap = ""
+    if old and not old.get("done") and not old.get("approved") and time.time() - old.get("asked", 0) < APPROVE_S:
+        swap = "NOTE: this replaces the earlier waiting update %s (%s) - only ONE update waits at a time.\n" % (old.get("id"), old.get("script"))
     jsave(PEND_F, dict(id=cid, script=args[0], sha=sha, note=note, asked=time.time(), approved=0, done=False))
-    return ("UPDATE WAITING FOR YOUR YES\nWhat: %s\nInstaller: %s (version %s)\n"
+    return (swap + "UPDATE WAITING FOR YOUR YES\nWhat: %s\nInstaller: %s (version %s)\n"
             "Reply  /install yes  within 30 minutes to install it.  /install no  drops it. No reply = nothing happens." % (note, args[0], sha[:7]))
 
 
@@ -518,7 +522,7 @@ def look():
     first = "sha" not in st
     done = st.get("done", [])
     now = time.time()
-    for c in cmds[:10]:
+    for c in cmds[-10:]:                               # 10-Dec-2026: the LAST 10 (newest), not the first 10
         if not isinstance(c, dict):
             continue
         cid = str(c.get("id", ""))[:40]
