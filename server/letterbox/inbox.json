@@ -1,22 +1,13 @@
 {
  "commands": [
   {
-   "id": "2026-12-10-s36d",
-   "t": 1796887437,
+   "id": "2026-12-10-s36e",
+   "t": 1796888419,
    "do": "install",
    "args": [
     "install_s36.sh"
    ],
-   "note": "10-Dec (re-sent): stage 36 - why no sale + supervisor fixes. No trading rule changed. Approve this FIRST."
-  },
-  {
-   "id": "2026-12-10-s37b",
-   "t": 1796887437,
-   "do": "install",
-   "args": [
-    "install_s37.sh"
-   ],
-   "note": "10-Dec (re-sent): stage 37 - either-window quiet-day rule, 1x size. Needs stage 36 first."
+   "note": "10-Dec (alone): stage 36 - why no sale + supervisor fixes. No trading rule changed."
   }
  ]
 }
