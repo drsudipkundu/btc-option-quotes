@@ -1,13 +1,13 @@
 {
  "commands": [
   {
-   "id": "2026-12-10-lbfix3",
-   "t": 1796891680,
+   "id": "2026-12-10-touchoff",
+   "t": 1796899040,
    "do": "install",
    "args": [
-    "install_lbfix.sh"
+    "install_touch_off.sh"
    ],
-   "note": "10-Dec (corrected for the server's own letterbox copy): letterbox fix - read the LAST 10 requests; warn when a new install replaces a waiting one. No bot restart, no trading file."
+   "note": "10-Dec stage 38 (Sudip): touch strangle OFF and third leg kept OFF. Switch files only, read every tick, no restart. Re-walk on the corrected engine: worst night -5,831 -> -4,425 per 0.01, capital -25 %, same profit. Turn back on any time with install_touch_on.sh."
   }
  ]
 }
