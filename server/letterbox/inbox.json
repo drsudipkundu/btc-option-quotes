@@ -1,13 +1,13 @@
 {
  "commands": [
   {
-   "id": "2026-12-10-lbfix",
-   "t": 1796889732,
+   "id": "2026-12-10-lbfix2",
+   "t": 1796891346,
    "do": "install",
    "args": [
     "install_lbfix.sh"
    ],
-   "note": "10-Dec: letterbox fix - read the LAST 10 requests; warn when a new install replaces a waiting one. No bot restart, no trading file."
+   "note": "10-Dec (re-sent): letterbox fix - read the LAST 10 requests; warn when a new install replaces a waiting one. No bot restart, no trading file."
   }
  ]
 }
