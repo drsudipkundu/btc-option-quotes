@@ -1,13 +1,13 @@
 {
  "commands": [
   {
-   "id": "2026-12-10-size4425",
-   "t": 1796899480,
+   "id": "2026-12-10-s39mix",
+   "t": 1796918408,
    "do": "install",
    "args": [
-    "install_sizing_4425.sh"
+    "install_s39.sh"
    ],
-   "note": "10-Dec (Sudip, update everything): drawdown sizing open-loss basis 5,388 -> 4,425 per 0.01 (corrected engine, touch strangle off). State file only; tonight's 23:22 autosize reads it. Base likely 0.04 -> 0.05 at BTC ~50k, still under the capital ceiling. Undo: copy state/sizing_v7.json.bak1210 back."
+   "note": "10-Dec stage 39 (Sudip): MIX protection distance - closest of 1.5-4 % costing <= 25 % of the sold price, max 2.5 % on moved nights. Sold legs unchanged. Self-tests first, restores on failure. Must install before 22:30 IST (else re-post tomorrow after 17:25). Off at once: state/night_wingmix.json on false."
   }
  ]
 }

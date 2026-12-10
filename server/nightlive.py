@@ -336,6 +336,14 @@ class LiveNight(Night):
 
     # ------------------------------------------------ always-on hedge: far option bought at the sale (16-Nov-2026)
     def _wing_cands(self, leg, spot, w):
+        try:                                   # 10-Dec-2026 stage 39: MIX protection distance (wingmix.py)
+            import wingmix
+            w = wingmix.pick_w(self, leg, spot, w)
+        except Exception as e:
+            self.log("stage 39 MIX failed, normal distance used: %s" % e)
+        return self._wing_cands_raw(leg, spot, w)
+
+    def _wing_cands_raw(self, leg, spot, w):
         exp = self.S.get("exp")
         same = [o for o in (self.ch or []) if o["typ"] == leg["side"] and (not exp or o["exp"] == exp) and not is_full(o, self.S.get("full", []))]
         k, n = leg["strike"], int(self.cfg.get("further", 4))
@@ -1233,6 +1241,7 @@ class LiveNight(Night):
             return False
         pk = NL.make_picks(spot, ind["hv14"], ch, S.get("full", []), far=True)
         S["picks"] = pk
+        S["hv14_night"] = ind["hv14"]            # 10-Dec-2026 stage 39: moved-night cap of the MIX protection rule
         try:
             if pk.get("far"):
                 self.log("far-strike picks: %s" % json.dumps(pk["far"]))
