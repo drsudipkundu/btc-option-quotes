@@ -5,12 +5,12 @@ set -e
 REF=${1:-main}
 cd ~/deltabot
 A=$(md5sum letterbox.py | cut -c1-8); echo "now: letterbox $A"
-if [ "$A" = "e459dbb3" ]; then echo "already installed"; exit 0; fi
-[ "$A" = "1e207f58" ] || { echo "REFUSED: letterbox.py differs from the tested copy - nothing changed"; exit 1; }
+if [ "$A" = "a1d4f284" ]; then echo "already installed"; exit 0; fi
+[ "$A" = "d4e1685b" ] || { echo "REFUSED: letterbox.py differs from the tested copy - nothing changed"; exit 1; }
 cp letterbox.py letterbox.py.bak1210lb
 restore() { cp letterbox.py.bak1210lb letterbox.py; echo "RESTORED letterbox.py - nothing changed"; exit 1; }
 for f in letterbox.py selftest_lbfix.py; do curl -fsSL https://raw.githubusercontent.com/drsudipkundu/btc-option-quotes/$REF/server/$f -o $f.new || restore; done
-[ "$(md5sum letterbox.py.new | cut -c1-8)" = "e459dbb3" ] || { rm -f letterbox.py.new; echo "downloaded file differs"; restore; }
+[ "$(md5sum letterbox.py.new | cut -c1-8)" = "a1d4f284" ] || { rm -f letterbox.py.new; echo "downloaded file differs"; restore; }
 ./venv/bin/python -m py_compile letterbox.py.new || restore
 mv selftest_lbfix.py.new selftest_lbfix.py
 cp letterbox.py.new /tmp/lbtest_letterbox.py

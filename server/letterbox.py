@@ -395,11 +395,18 @@ def run(do, args):
 
 
 # ---------------------------------------------------------------- Telegram (called by nightwatch.py, only from Sudip's own chat)
-TG_CMDS = ("/hedge", "/base", "/log", "/services", "/clearhalt", "/exit", "/install", "/orders", "/fills", "/quote", "/chain",
+TG_CMDS = ("/pnl", "/cum", "/tonight", "/guard", "/paper", "/server", "/ceiling", "/hedge", "/base", "/log", "/services", "/clearhalt", "/exit", "/takeprofit", "/caution", "/cut", "/size", "/install", "/orders", "/fills", "/quote", "/chain",
            "/codes", "/help", "/start")
 CODES = [                                                  # (command, what it does) - also the menu Telegram shows when "/" is typed
     ("status", "Night account now: balance, open loss, positions"),
     ("result", "Last night's result and the running total"),
+    ("pnl", "Profit of the open position now, leg by leg, plus booked tonight"),
+    ("cum", "Cumulative: total, week, month, best/worst night, drop from peak"),
+    ("tonight", "Preview before 23:30: bases, side, flags, strikes listed"),
+    ("guard", "Each open side: hedged or not, guard mode and firing level"),
+    ("paper", "Paper copies side by side: profit and nights"),
+    ("server", "Server health: load, memory, disk, services, backup"),
+    ("ceiling", "Base ceiling: /ceiling, /ceiling 0.25 then /ceiling yes"),
     ("log", "Last rows of the live trade log"),
     ("orders", "Orders resting on Delta now"),
     ("fills", "Last fills with price and fee"),
@@ -411,10 +418,46 @@ CODES = [                                                  # (command, what it d
     ("pause", "No new night sales (open position stays)"),
     ("resume", "Allow night sales again"),
     ("exit", "Buy back everything now - asks you to confirm"),
+    ("size", "Size of the NEXT night only: /size 0.5 (0.1 to 1), /size 1 = normal"),
+    ("cut", "Force exit by hand: /cut put 0.1, /cut call all, add hedge to sell far option too"),
+    ("caution", "News-day exit for this night only: /caution on, /caution off"),
+    ("takeprofit", "Close the night at x% of premium earned: /takeprofit 80, 0 = now, off"),
     ("install", "Update waiting for your yes: /install yes or /install no"),
     ("clearhalt", "Clear a position-mismatch halt (only when nothing is open)"),
     ("codes", "This list"),
 ]
+
+
+BOTS = {"sweep": "sweep bot (18:15 daily report)", "emergency": "emergency bot (staged margin release)", "paperboy": "entry-time paperboy"}
+BOTS_F = os.path.join(os.environ.get("BOT_HOME", os.path.expanduser("~/deltabot")), "state", "bots_off.json")
+TG_CMDS = tuple(TG_CMDS) + ("/stop", "/go")
+CODES.append(("stop", "Stop a report bot's next runs: /stop sweep, /stop emergency, /stop paperboy, /stop all (/stop alone shows status)"))
+CODES.append(("go", "Start a stopped report bot again: /go sweep, /go emergency, /go paperboy, /go all"))
+
+
+def botswitch(c, a):
+    """/stop and /go for the report bots (not the night sale: that is /pause and /resume)"""
+    try:
+        off = json.load(open(BOTS_F))
+    except Exception:
+        off = {}
+    names = [x.lower() for x in a]
+    if not names:
+        return ("BOT SWITCHES\n" + "\n".join("%s: %s" % (k, "STOPPED by you" if off.get(k) else "running") for k in BOTS)
+                + "\nSend /stop sweep | emergency | paperboy | all, and /go ... to start again. (The night sale itself: /pause and /resume.)")
+    if names == ["all"]:
+        names = list(BOTS)
+    bad = [x for x in names if x not in BOTS]
+    if bad:
+        return "REFUSED: unknown bot %s. Use sweep, emergency, paperboy or all." % ", ".join(bad)
+    for x in names:
+        if c == "/stop":
+            off[x] = int(time.time())
+        else:
+            off.pop(x, None)
+    os.makedirs(os.path.dirname(BOTS_F), exist_ok=True)
+    json.dump(off, open(BOTS_F, "w"))
+    return "%s: %s. It takes effect at its next run (within 2 minutes; the sweep at its next 18:15)." % ("STOPPED" if c == "/stop" else "STARTED", ", ".join(names))
 
 
 def codes_text():
@@ -437,7 +480,165 @@ def set_menu():
     except Exception as e:
         return "Telegram menu not set (%s)" % type(e).__name__
 TG_HELP = ("More commands: /hedge = hedge now | /hedge on | /hedge off | /hedge 6 (percent) | /base = base and automatic size | "
-           "/log = last trades | /services = are the bots running | /clearhalt | /exit = buy back everything now (asks to confirm) | /install = update waiting for your yes | /orders = orders resting on Delta | /fills = last fills | /quote C-BTC-67200-171126 | /chain c or /chain p = tonight's strikes")
+           "/log = last trades | /services = are the bots running | /clearhalt | /exit = buy back everything now (asks to confirm) | /takeprofit 80 = close the night at 80 percent of premium earned | /install = update waiting for your yes | /orders = orders resting on Delta | /fills = last fills | /quote C-BTC-67200-171126 | /chain c or /chain p = tonight's strikes")
+
+
+def takeprofit(a, st):
+    """25-Nov-2026: /takeprofit x [always] | /takeprofit off | /takeprofit 0 | /takeprofit"""
+    p = os.path.join(HOME, "state", "night_live_cfg.json")
+    c = night_cfg()
+    j = float(c.get("juice") or 0)
+    if not a:
+        if not j:
+            return "TAKE-PROFIT: off. Send /takeprofit 80 (close this night when 80 % of its premium is earned), /takeprofit 80 always, /takeprofit 0 (close now), /takeprofit off."
+        return "TAKE-PROFIT: ON - closes when %s %% of the night's premium is earned (%s). Send /takeprofit off to remove." % (
+            "all (close now)" if j >= 5 else "%.0f" % (100 - j * 100), "this night only" if c.get("juice_once") else "every night")
+    if a[0] == "off" and len(a) == 1:
+        c.update(juice=0.0, juice_once=0, juice_keep=0.0)
+        jsave(p, c)
+        return "TAKE-PROFIT is OFF."
+    if not re.fullmatch(r"\d{1,2}(\.\d)?", a[0]) or len(a) > 3 or (len(a) > 1 and a[1:] not in (["always"], ["yes"], ["always", "yes"])):
+        return "REFUSED: send /takeprofit 80 (percent of the premium to earn, 0 to 95), /takeprofit 80 always, /takeprofit 0, /takeprofit off"
+    x = float(a[0])
+    if x > 95:
+        return "REFUSED: 0 to 95 percent"
+    always, yes = "always" in a, "yes" in a
+    what = " ".join(t for t in a if t != "yes")
+    if x <= 30 and not (yes and time.time() - st.get("tp_ask", 0) <= 180 and st.get("tp_what") == what):
+        st["tp_ask"], st["tp_what"] = time.time(), what
+        return ("TAKE-PROFIT %s asks: %s\nSend  /takeprofit %s yes  within 3 minutes to do it. Anything else = nothing happens."
+                % (a[0], "close the sold options NOW at the market's offers" if x == 0 else "close the night as soon as only %.0f %% of its premium is left to earn" % (100 - x), what))
+    st["tp_ask"] = 0
+    keep = float(c.get("juice_keep") or 0) if c.get("juice_once") else float(c.get("juice") or 0)
+    c.update(juice=1000.0 if x == 0 else round((100.0 - x) / 100.0, 4), juice_once=0 if always else 1, juice_keep=keep)
+    jsave(p, c)
+    return ("TAKE-PROFIT set: %s. %s It is checked every minute (not 23:30-23:59 IST, and not while a crash-guard insurance leg is open)." % (
+        "close the sold options now" if x == 0 else "close the night when %.0f %% of its premium is earned" % x,
+        "Every night until /takeprofit off." if always else "This night only; it clears when the night ends."))
+
+
+def caution(a):
+    """25-Nov-2026: /caution | /caution on | /caution off  (one night only, clears itself)"""
+    p = os.path.join(HOME, "state", "night_live_cfg.json")
+    c = night_cfg()
+    if not a:
+        return ("CAUTION is %s. %s" % ("ON for this night" if c.get("caution") else "OFF",
+                "Buys back a sold option early when BTC is near its strike and the price has dropped to 25-40 %% of the sale price. Send /caution on or /caution off."))
+    if a == ["on"]:
+        c["caution"] = 1
+        jsave(p, c)
+        return "CAUTION is ON for this night only (it switches itself off when the night ends). Needs the position open or the 23:30 sale done; not active 23:30-23:59 IST."
+    if a == ["off"]:
+        c["caution"] = 0
+        jsave(p, c)
+        return "CAUTION is OFF."
+    return "REFUSED: send /caution on, /caution off or /caution"
+
+
+def sizecmd(a):
+    """25-Nov-2026: /size | /size 0.5 | /size 1 | /size off  (one night, smaller only)"""
+    p = os.path.join(HOME, "state", "night_live_cfg.json")
+    c = night_cfg()
+    base = float(c.get("base") or 0)
+    m = float(c.get("size_mult", 1) or 1)
+    if not a:
+        if 0 < m < 1:
+            return "SIZE: next 23:30 sale at %.2f x the usual (base %.3f -> %.3f), that one night only. /size 1 cancels." % (m, base, base * m)
+        return "SIZE: normal. Send /size 0.5 for half size at the next 23:30 sale (one night only), 0.1 to 1."
+    if a in (["1"], ["off"]):
+        c.update(size_mult=1.0, size_night="")
+        jsave(p, c)
+        return "SIZE is normal (x1)."
+    if len(a) != 1 or not re.fullmatch(r"0?\.\d{1,2}", a[0]):
+        return "REFUSED: send /size 0.5 (a number from 0.1 to 1: smaller only), /size 1 or /size off, or /size"
+    x = float(a[0])
+    if not (0.1 <= x < 1.0):
+        return "REFUSED: 0.1 to 1 only (smaller than usual). To go bigger change the base or the ceiling."
+    c.update(size_mult=x, size_night="")
+    jsave(p, c)
+    op = open_legs()
+    return ("SIZE set: the next 23:30 sale at %.2f x the usual (base %.3f -> %.3f; the trend leg x3 etc. shrink together; the top-up keeps its ratio). One night only, then normal again.%s"
+            % (x, base, base * x, " Open legs now are NOT changed." if op else ""))
+
+
+def cutcmd(a, st):
+    """26-Nov-2026 c17: /cut | /cut put 0.1 [hedge] [yes] | /cut call all [hedge] [yes] | /cut cancel"""
+    p = os.path.join(HOME, "state", "night_live_cfg.json")
+    S = night_state()
+    legs = [l for l in S.get("legs", []) if not l.get("closed")]
+    sold = [l for l in legs if l.get("dir") == "S" and l.get("kind") != "ins"]
+    t = [x.lower() for x in a]
+    if t == ["cancel"]:
+        c = night_cfg()
+        c["cut_req"] = None
+        jsave(p, c)
+        return "CUT request withdrawn."
+    if not t:
+        if not sold:
+            return "CUT: no sold option is open. Usage: /cut put 0.1 (BTC, with a decimal point) or /cut call all; add the word hedge to sell the far option too."
+        out = []
+        for side, nm in (("PE", "PUT"), ("CE", "CALL")):
+            ls = [l for l in sold if l["side"] == side]
+            if ls:
+                out.append("%s: %s | far option %.3f BTC" % (nm, "; ".join("%s %.3f BTC sold @ %.1f" % (l["sym"], l["qty"], l["entry"]) for l in ls),
+                                                           sum(l["qty"] for l in legs if l.get("kind") == "wing" and l.get("side") == side)))
+        pend = night_cfg().get("cut_req")
+        return ("OPEN NOW\n" + "\n".join(out) + ("\nQUEUED: %s" % pend if pend else "") +
+                "\nCut: /cut put 0.1  or  /cut call all, or one strike: /cut C-BTC-49200 all  (then it asks you to confirm). Add  hedge  to sell the far option too; without it the far option stays. /cut cancel withdraws.")
+    yes, hedge = "yes" in t, "hedge" in t
+    rest = [x for x in t if x not in ("yes", "hedge")]
+    mk = re.fullmatch(r"([cp])-btc-(\d{4,6})(?:-\d{6})?", rest[0]) if rest else None
+    if mk:                                         # 6-Dec-2026 named /cut: /cut C-BTC-49200 all | 0.05
+        side, k = ("CE" if mk.group(1) == "c" else "PE"), float(mk.group(2))
+        if len(rest) != 2 or not (rest[1] == "all" or re.fullmatch(r"\d{1,2}\.\d{1,3}", rest[1])):
+            return "REFUSED: send /cut C-BTC-49200 all  or  /cut C-BTC-49200 0.05 (BTC with a decimal point), optional word hedge, then the same line with yes"
+        ls = [l for l in sold if l["side"] == side and abs(float(l["strike"]) - k) < 0.5]
+        nm = "%s %d" % ("call" if side == "CE" else "put", int(k))
+        if not ls:
+            return "REFUSED: no sold %s is open" % nm
+        tot = sum(l["qty"] for l in ls)
+        q = -1.0 if rest[1] == "all" else float(rest[1])
+        if q != -1.0 and q < 0.001 - 1e-9:
+            return "REFUSED: smallest cut is 0.001 BTC"
+        if q > tot + 1e-9:
+            return "REFUSED: only %.3f BTC of the %s is open" % (tot, nm)
+        what = " ".join(rest + (["hedge"] if hedge else []))
+        use = tot if q < 0 else q
+        if not (yes and time.time() - st.get("cut_ask", 0) <= 180 and st.get("cut_what") == what):
+            st["cut_ask"], st["cut_what"] = time.time(), what
+            return ("CUT asks: buy back %.3f BTC (%d contracts) of the sold %s now. %s Later parts tonight are NOT stopped.\nSend  /cut %s yes  within 3 minutes to do it. Anything else = nothing happens."
+                    % (use, int(round(use / 0.001)), nm, "Its far option is sold in proportion if it is worth selling." if hedge else "The far option stays.", what))
+        st["cut_ask"] = 0
+        c = night_cfg()
+        c["cut_req"] = {"side": side, "strike": k, "qty": q, "hedge": 1 if hedge else 0, "t": time.time()}
+        jsave(p, c)
+        return ("CUT queued: %s of the sold %s (now %.3f BTC), far option %s. The bot does it within a minute (23:30-23:59 IST waits until 00:00; lapses after 50 minutes). Later parts continue. /cut cancel withdraws it."
+                % ("all" if q < 0 else "%.3f BTC" % q, nm, tot, "sold in proportion" if hedge else "stays"))
+    side = {"put": "PE", "p": "PE", "pe": "PE", "call": "CE", "c": "CE", "ce": "CE"}.get(rest[0]) if rest else None
+    if len(rest) != 2 or side is None or not (rest[1] == "all" or re.fullmatch(r"\d{1,2}\.\d{1,3}", rest[1])):
+        return "REFUSED: send /cut put 0.1 or /cut call all (BTC with a decimal point: 0.1 = 100 contracts), optional word hedge, then the same line with yes"
+    ls = [l for l in sold if l["side"] == side]
+    nm = "put" if side == "PE" else "call"
+    if not ls:
+        return "REFUSED: no sold %s is open" % nm
+    tot = sum(l["qty"] for l in ls)
+    q = -1.0 if rest[1] == "all" else float(rest[1])
+    if q != -1.0 and q < 0.001 - 1e-9:
+        return "REFUSED: smallest cut is 0.001 BTC"
+    if q > tot + 1e-9:
+        return "REFUSED: only %.3f BTC of the %s is open" % (tot, nm)
+    what = " ".join(rest + (["hedge"] if hedge else []))
+    use = tot if q < 0 else q
+    if not (yes and time.time() - st.get("cut_ask", 0) <= 180 and st.get("cut_what") == what):
+        st["cut_ask"], st["cut_what"] = time.time(), what
+        return ("CUT asks: buy back %.3f BTC (%d contracts) of the sold %s now, biggest loss first. %s\nSend  /cut %s yes  within 3 minutes to do it. Anything else = nothing happens."
+                % (use, int(round(use / 0.001)), nm, "The far option is sold in proportion if it is worth selling." if hedge else "The far option stays.", what))
+    st["cut_ask"] = 0
+    c = night_cfg()
+    c["cut_req"] = {"side": side, "qty": q, "hedge": 1 if hedge else 0, "t": time.time()}
+    jsave(p, c)
+    return ("CUT queued: %s %s of the %s, far option %s. The bot does it within a minute (a request made 23:30-23:59 IST waits until 00:00; it lapses after 50 minutes). You get a message when done. /cut cancel withdraws it."
+            % ("all" if q < 0 else "%.3f BTC" % q, "(now %.3f BTC)" % tot, nm, "sold in proportion" if hedge else "stays"))
 
 
 def telegram(text, st):
@@ -445,6 +646,15 @@ def telegram(text, st):
     c, a = p[0], p[1:]
     if c in ("/codes", "/help", "/start"):
         return codes_text()
+    if c in ("/pnl", "/cum", "/tonight", "/guard", "/paper", "/server", "/ceiling"):
+        try:
+            import tgplus as TP
+            if c == "/ceiling":
+                return TP.ceiling_cmd(a, st)
+            return {"/pnl": TP.pnl_text, "/cum": TP.cum_text, "/tonight": TP.tonight_text, "/guard": TP.guard_text,
+                    "/paper": TP.paper_text, "/server": TP.server_text}[c]()[:3800]
+        except Exception as e:
+            return "%s failed: %s %s" % (c, type(e).__name__, str(e)[:150])
     if c == "/hedge":
         if not a:
             return hedge_text() + "\nChange: /hedge on, /hedge off, /hedge 6"
@@ -459,6 +669,8 @@ def telegram(text, st):
         return run("clear_halt", [])
     if c in ("/orders", "/fills", "/quote", "/chain"):
         return run(c[1:], [x.upper() if c in ("/quote", "/chain") else x for x in a])[-3500:]
+    if c in ("/stop", "/go"):
+        return botswitch(c, a)
     if c == "/install":
         return install_text() if not a else install_answer(a == ["yes"]) if a in (["yes"], ["no"]) else "Reply /install yes or /install no."
     if c == "/exit":
@@ -474,6 +686,14 @@ def telegram(text, st):
         st["exit_ask"] = time.time()
         return ("EXIT asks: buy back %d open leg(s) NOW at the market's offers and stop new sales?\n%s\nSend  /exit yes  within 3 minutes to do it. Anything else = nothing happens."
                 % (len(legs), "; ".join("%s %s %s" % ("SOLD" if l["dir"] == "S" else "BOUGHT", l["sym"], l["qty"]) for l in legs)))
+    if c == "/size":
+        return sizecmd(a)
+    if c == "/cut":
+        return cutcmd(a, st)
+    if c == "/caution":
+        return caution(a)
+    if c == "/takeprofit":
+        return takeprofit(a, st)
     return TG_HELP
 
 
