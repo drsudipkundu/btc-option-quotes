@@ -8,6 +8,15 @@
     "install_s36.sh"
    ],
    "note": "10-Dec (3rd send): stage 36 - bot records WHY no sale + saves the new night at once; report shows the reason; supervisor 5-min grace and no-sale reason. No trading rule changed."
+  },
+  {
+   "id": "2026-12-10-s37",
+   "t": 1796887310,
+   "do": "install",
+   "args": [
+    "install_s37.sh"
+   ],
+   "note": "10-Dec (Sudip accepted): stage 37 - quiet-day rule passes if EITHER the previous UTC day OR the last 24 h passes; such nights sold at quiet (1x) size only. Needs stage 36 first."
   }
  ]
 }
