@@ -2,7 +2,7 @@
  "commands": [
   {
    "id": "2026-12-10-lbfix3",
-   "t": 1796891520,
+   "t": 1796891680,
    "do": "install",
    "args": [
     "install_lbfix.sh"
