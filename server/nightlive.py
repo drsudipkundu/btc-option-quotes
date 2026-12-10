@@ -961,6 +961,35 @@ class LiveNight(Night):
             return 1.0
         return m
 
+    def plan(self, ind):
+        """Stage 37 (10-Dec-2026): today's rule first; if it says no sale, the last 24 h may still allow a
+        QUIET (1x) sale. The 24-hour window never raises the size."""
+        out = Night.plan(self, ind)
+        self._q24note = ""
+        if out or not ind:
+            return out
+        try:
+            import nightq24 as Q
+            ok, self._q24note = Q.check(ind)
+        except Exception as e:
+            self._q24note = "24-hour window error: %s" % e
+            return out
+        if not ok:
+            return out
+        j = dict(ind)
+        j["c2"] = j["c1"]                      # not a 'main' night -> quiet size (1x)
+        j["h1"], j["l1"] = j["c1"] * 2.0, j["c1"]   # passes the quiet test inside the base rule
+        out = Night.plan(self, j)
+        for p in out:
+            p["via24"] = True
+        try:
+            if out and self.S.get("q24_night") != self.S.get("night"):
+                self.S["q24_night"] = self.S.get("night")
+                self.log("23:30 sale allowed by the 24-hour window (%s); size as a quiet night" % self._q24note)
+        except Exception:
+            pass
+        return out
+
     def size_base(self, ind):
         b = Night.size_base(self, ind)
         night = self.S.get("night")
@@ -1219,6 +1248,8 @@ class LiveNight(Night):
                               % (mv, rg, ind["hv14"] * NL.DAILY * 100))
             except Exception:
                 why["all"] = "no sale by rule (quiet day)"
+            if getattr(self, "_q24note", ""):
+                why["all"] += "; " + self._q24note
         for p in plan:
             tag = p["key"]
             if tag in S["fired"]:
@@ -1471,6 +1502,13 @@ def main():
                 spot = feed.spot()
                 if not ind or now_ts - ind_t >= (60 if in_window else 900):
                     ind, ind_t = indicators(feed.candles(now_ts), now_ts), now_ts
+                    if ind is not None and in_window:   # stage 37: last-24-hour window
+                        try:
+                            import nightq24 as _q24
+                            ind["w24"] = _q24.window(feed, now_ts)
+                        except Exception as e:
+                            ind["w24"] = None
+                            log.warning("24-hour window not available: %s", e)
                     if ind is not None and str(cfg().get("flagmode", "off")).lower() in ("f", "h"):
                         try:
                             ind["rsi4h"] = feed.rsi4h(now_ts)
