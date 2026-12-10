@@ -1,22 +1,22 @@
 {
  "commands": [
   {
-   "id": "2026-12-10-s36",
-   "t": 1796875770,
+   "id": "2026-12-10-s36b",
+   "t": 1796882003,
    "do": "install",
    "args": [
     "install_s36.sh"
    ],
-   "note": "10-Dec: stage 36 - bot records WHY no sale + saves the new night at once; report shows the reason; supervisor 5-min grace and no-sale reason. No trading rule changed."
+   "note": "10-Dec (re-sent): stage 36 - bot records WHY no sale + saves the new night at once; report shows the reason; supervisor 5-min grace and no-sale reason. No trading rule changed."
   },
   {
-   "id": "2026-12-10-edgeon",
-   "t": 1796875770,
+   "id": "2026-12-10-edgeonb",
+   "t": 1796882003,
    "do": "install",
    "args": [
     "install_edge_on.sh"
    ],
-   "note": "10-Dec (Sudip agreed 9-Dec): edge gauge size-up switch ON (trend leg x1.5 when Deribit > 1.5 and Delta > 1.3, never above today's max size, hedge check kept)."
+   "note": "10-Dec (re-sent, Sudip agreed 9-Dec): edge gauge size-up switch ON (trend leg x1.5 when Deribit > 1.5 and Delta > 1.3, never above today's max size, hedge check kept)."
   }
  ]
 }
