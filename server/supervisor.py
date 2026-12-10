@@ -187,7 +187,8 @@ def run_checks(E, st):
         if S.get("night") != night and not reason:
             P["S5-nodecision"] = "the 23:30 decision did not run for tonight (bot's night is %s)" % S.get("night")
         elif S.get("night") == night and not S.get("fired") and not reason:
-            st.setdefault("info", []).append("no sale tonight (no plan fired) - check the 23:33 decision report")
+            ns = S.get("nosale") or {}        # 10-Dec-2026: the bot's own reason
+            st.setdefault("info", []).append("no sale tonight - %s" % ("; ".join(str(v) for v in ns.values()) if ns else "no plan fired, see the 23:33 decision report"))
     # S6 opposite leg done by 02:40
     if 240 <= hm <= 300:
         V = S.get("oppf") or {}

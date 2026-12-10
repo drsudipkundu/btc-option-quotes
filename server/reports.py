@@ -114,7 +114,7 @@ def size_logic():
          " %.0f USD (%s) for the BIG base (once every far option is bought)." % (wallet, rs(wallet), safe, rs(safe), safe_big, rs(safe_big)),
          "Small base = balance / %.0f x 0.01 = %.3f -> rounded down %.2f BTC. Big base = balance / %.0f x 0.01 = %.3f -> rounded down %.2f BTC."
          % (safe, wallet / safe * 0.01, floor001(wallet / safe * 0.01), safe_big, wallet / safe_big * 0.01, floor001(wallet / safe_big * 0.01)),
-         "Ceiling %s -> allowed small %.2f, big %.2f. Live now: small %.2f, big %.2f (the first sale uses the small base; the top-up lifts a side to the big base only if every far option of that side is bought within 1 hour)."
+         "Ceiling %s -> allowed small %.2f, big %.2f. Live now: small %.2f, big %.2f (the first sale uses the small base; the top-up lifts a side to the big base only if every far option of that side is bought by 02:30 IST)."
          % (("%.2f BTC" % maxb) if ceil_on else "none (your armed base %.2f)" % maxb, small, big, live, big_cfg)]
     hv14, hv365 = ind.get("hv14"), ind.get("hv365")
     if hv14 is not None:
@@ -152,7 +152,7 @@ def decision_logic(S):
     td = S.get("topup_sides") or {}
     if bb > base + 1e-9:
         done = td.get("sides", []) if td.get("night") == S.get("night") else []
-        out.append("Top-up: each side is lifted to the big base %.2f (x %.2f of what was sold) once all its far options are bought within 1 hour; done for: %s"
+        out.append("Top-up: each side is lifted to the big base %.2f (x %.2f of what was sold) once all its far options are bought by 02:30 IST; done for: %s"
                    % (bb, bb / base if base else 0, ", ".join(done) or "none yet"))
     return "\n".join(out)
 
@@ -207,7 +207,12 @@ def expected_block(S):
         for w in owing:
             if w["side"] == side:
                 wk[w["strike"]] = wk.get(w["strike"], 0) + w["qty"]
-        width = sum(abs(l["strike"] - min(wk, key=lambda k: abs(k - l["strike"]))) * min(l["qty"], cover_qty(S, l)) for l in cl) if wk else 0
+        sgn = 1 if side == "CE" else -1           # 6-Dec-2026: worst loss of all legs of this side together at expiry
+        def _lose(x):
+            v = sum(l["qty"] * max(0.0, sgn * (x - l["strike"])) for l in ls)
+            return v - sum(w["qty"] * max(0.0, sgn * (x - w["strike"])) for w in owing if w["side"] == side)
+        pts = sorted(set([l["strike"] for l in ls] + [w["strike"] for w in owing if w["side"] == side]))
+        width = max([_lose(x) for x in pts] + [0.0])
         cred = sum(l["entry"] * l["qty"] for l in ls) - sum(w["entry"] * w["qty"] for w in owing if w["side"] == side)
         L.append("3) Theoretical maximum loss on the %s side (BTC ends beyond the far option and nothing else acted): -%.2f USD = spread width x quantity %.2f minus this side's premium %.2f. The crash guard normally acts much earlier; the uncovered part is left to it."
                  % ("put" if side == "PE" else "call", width - cred, width, cred))
@@ -221,7 +226,13 @@ def daily_block(S):
         L.append("Last finished night %s: %s" % (ln.get("night"), usd(float(ln.get("pnl", 0)))))
     if "total_pnl" in S:
         L.append("Running total %s over %s nights" % (usd(float(S["total_pnl"])), S.get("nights", "?")))
-    return " | ".join(L)
+    out = " | ".join(L)
+    try:                                   # 9-Dec-2026: night behaviour monitor line (report + alarm only)
+        import behmon
+        out = (out + "\n" if out else "") + behmon.line()
+    except Exception:
+        pass
+    return out
 
 
 def earned_block(S):
@@ -265,6 +276,12 @@ def decision_report():
     today = now.strftime("%Y-%m-%d")
     if not sold or S.get("night") != today:
         L.append("NO SALE has happened tonight. " + sales_state()[0])
+        try:                                    # 10-Dec-2026: the bot's own reason
+            ns = S.get("nosale") or {}
+            if S.get("night") == today and ns:
+                L.append("Why: " + "; ".join(str(v) for v in ns.values()))
+        except Exception:
+            pass
         L.append(part(settings_text))
         return "\n\n".join(L)
     L.append(part(position_block, S))

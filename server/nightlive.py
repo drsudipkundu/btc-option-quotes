@@ -54,6 +54,19 @@ def tick_round(p, tick, up):
     n = p / tick
     return round((math.ceil(n - 1e-9) if up else math.floor(n + 1e-9)) * tick, 8)
 
+def _nosale_note(self, why):
+    """10-Dec-2026: keep the latest 'why not sold' per leg in the state; save only when it changes (the check runs every 5 s)"""
+    try:
+        old = self.S.get("nosale") or {}
+        if why != old:
+            self.S["nosale"] = dict(why)
+            self.save()
+            if why:
+                self.log("no sale: %s" % "; ".join("%s" % v for v in why.values()))
+    except Exception:
+        pass
+
+
 class LiveNight(Night):
     """Night rules of v4A-CG-SL; fills come from real orders."""
 
@@ -1178,11 +1191,16 @@ class LiveNight(Night):
         if S["night"] != today:
             if self.open_legs():
                 return False
-            S.update(night=today, fired=[], picks={}, cg={"PE": {}, "CE": {}}, full=[], jump_told=[], finished=None, plan={})
+            S.update(night=today, fired=[], picks={}, cg={"PE": {}, "CE": {}}, full=[], jump_told=[], finished=None, plan={}, nosale={})
             S["exp"] = min([o["exp"] for o in ch if o["exp"] > now.timestamp()], default=0)
+            self.save()                     # 10-Dec-2026: save the new night at once (the supervisor reads the file)
+            self.log("23:30 sale check started for night %s" % today)
         if S["exp"]:
             ch = [o for o in ch if o["exp"] == S["exp"]]
+        why = {}                            # 10-Dec-2026: why nothing (or a leg) was sold - shown in the decision report
         if ind["hv14"] is None or ind["hv7"] is None:
+            why["all"] = "volatility (HV14/HV7) not available"
+            _nosale_note(self, why)
             return False
         pk = NL.make_picks(spot, ind["hv14"], ch, S.get("full", []), far=True)
         S["picks"] = pk
@@ -1192,15 +1210,27 @@ class LiveNight(Night):
         except Exception:
             pass
         changed = False
-        for p in self.plan(ind):
+        plan = self.plan(ind)
+        if not plan:
+            try:
+                mv = abs(ind["c1"] / ind["c2"] - 1) * 100
+                rg = (ind["h1"] - ind["l1"]) / ind["c2"] * 100
+                why["all"] = ("no sale by rule: yesterday's move %.2f %% (needs 0.5 %%) and its range %.2f %% (needs %.2f %% = HV14 x 0.063)"
+                              % (mv, rg, ind["hv14"] * NL.DAILY * 100))
+            except Exception:
+                why["all"] = "no sale by rule (quiet day)"
+        for p in plan:
             tag = p["key"]
             if tag in S["fired"]:
                 continue
             strike = pk["%s_%s" % (p["side"].lower(), p["pk"])]
             if strike in (0, 9999999):
+                why[tag] = "%s: no %s strike listed far enough" % (tag, "call" if p["side"] == "CE" else "put")
                 continue
             o = find(ch, p["side"], strike)
             if not o or o["bid"] < MIN_BID or self.net_short(p["side"]) > 1e-9:
+                why[tag] = "%s: %s %s bid %s below %s" % (tag, p["side"], int(strike), (o or {}).get("bid"), MIN_BID) if (not o or o["bid"] < MIN_BID) \
+                    else "%s: already short that side" % tag
                 continue
             S["fired"].append(tag) # one attempt per night per set, filled or not
             fm = str(cfg().get("flagmode", "off")).lower()
@@ -1226,6 +1256,7 @@ class LiveNight(Night):
             S.setdefault("plan", {})[tag] = round(rq, 3)
             changed = True
             NV7.first_sale(self, now, spot, ch, ind, p, o, rq, rnote)
+        _nosale_note(self, why)
         bq = self.boost_qty(ind)
         if bq and self.flags and S.get("rich_night") == today:
             bq = bq * S.get("rich_mult", 1.0)

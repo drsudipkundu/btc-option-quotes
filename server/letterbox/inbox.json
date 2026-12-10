@@ -1,112 +1,22 @@
 {
  "commands": [
   {
-   "id": "2026-12-07-edgehook2",
-   "t": 1796637693,
+   "id": "2026-12-10-s36",
+   "t": 1796875770,
    "do": "install",
    "args": [
-    "install_edgehook2.sh"
+    "install_s36.sh"
    ],
-   "note": "7-Dec: edge hook fix (still OFF): size-up multiplies the night's size x1.5 capped at 1.5, exactly as backtested. Self-tests, restarts nightlive."
+   "note": "10-Dec: stage 36 - bot records WHY no sale + saves the new night at once; report shows the reason; supervisor 5-min grace and no-sale reason. No trading rule changed."
   },
   {
-   "id": "2026-12-07-touchhalf",
-   "t": 1796642236,
+   "id": "2026-12-10-edgeon",
+   "t": 1796875770,
    "do": "install",
    "args": [
-    "install_touchhalf.sh"
+    "install_edge_on.sh"
    ],
-   "note": "7-Dec (Sudip): touch strangle HALF size for now (size_mult 1.0 -> 0.5). Refuses if not flat; restarts nightlive."
-  },
-  {
-   "id": "2026-12-07-s28s29",
-   "t": 1796644461,
-   "do": "install",
-   "args": [
-    "install_stage28_29.sh"
-   ],
-   "note": "7-Dec (Sudip OK): stage 28 far strike 0.15 + stage 29 split step 2.0% (settings only, live + v6 paper). Refuses if not flat; self-test; restarts nightlive."
-  },
-  {
-   "id": "2026-12-08-pair",
-   "t": 1796707053,
-   "do": "install",
-   "args": [
-    "install_pair.sh"
-   ],
-   "note": "8-Dec (Sudip): stage 30 chain-aware protection buying for the opposite leg (looks at the order book first, picks sale+protection as a pair, keeps unsold protection for the next try). Refuses if not flat; self-tests; restarts nightlive."
-  },
-  {
-   "id": "2026-12-08-pair2",
-   "t": 1796731062,
-   "do": "install",
-   "args": [
-    "install_pair.sh"
-   ],
-   "note": "8-Dec (Sudip): stage 30 chain-aware protection buying for the opposite leg (re-sent, the morning request timed out). Refuses if not flat; self-tests; restarts nightlive."
-  },
-  {
-   "id": "2026-12-08-pair3",
-   "t": 1796735041,
-   "do": "install",
-   "args": [
-    "install_pair.sh"
-   ],
-   "note": "8-Dec (Sudip): stage 30 chain-aware protection buying for the opposite leg (third send, earlier requests timed out). Refuses if not flat; self-tests; restarts nightlive."
-  },
-  {
-   "id": "2026-12-09-s31s34",
-   "t": 1796807941,
-   "do": "install",
-   "args": [
-    "install_s31s32.sh"
-   ],
-   "note": "9-Dec (Sudip OK): stage 31 third leg (switch OFF) + stage 34 touch-strangle money check, stage 32 exit-instead-of-protect (ON), stage 33 behaviour monitor (report+alarm only), plus edge gauge log print. Each stage refuses if not flat, self-tests, restores on failure; restarts nightlive + nightv6."
-  },
-  {
-   "id": "2026-12-09-behmon2",
-   "t": 1796809043,
-   "do": "install",
-   "args": [
-    "install_behmon.sh"
-   ],
-   "note": "9-Dec: stage 33 behaviour monitor again (report + alarm only; its test now passes before the report line is added). No trading bot restarted."
-  },
-  {
-   "id": "2026-12-09-thinwatch",
-   "t": 1796811243,
-   "do": "install",
-   "args": [
-    "install_thinwatch.sh"
-   ],
-   "note": "9-Dec (Sudip OK): stage 35 thin-leg watch - information only (kept % of each sold leg after its protection, logged + one Telegram line). No trading change, no restart."
-  },
-  {
-   "id": "2026-12-09-thinwatch2",
-   "t": 1796814801,
-   "do": "install",
-   "args": [
-    "install_thinwatch.sh"
-   ],
-   "note": "9-Dec: stage 35 thin-leg watch again - the repo had an old copy of its test (my copying slip); information only, no trading change, no restart."
-  },
-  {
-   "id": "2026-12-09-supgrace",
-   "t": 1796815624,
-   "do": "install",
-   "args": [
-    "install_supgrace.sh"
-   ],
-   "note": "9-Dec (Sudip OK): supervisor S1 5-minute grace after a sale (stops the nightly false 'frozen' alarm at 23:31). Report-only, no trading change."
-  },
-  {
-   "id": "2026-12-09-supgrace2",
-   "t": 1796819608,
-   "do": "install",
-   "args": [
-    "install_supgrace.sh"
-   ],
-   "note": "9-Dec: supervisor S1 5-minute grace (re-sent: the first request expired while the server was not syncing). Report-only, no trading change."
+   "note": "10-Dec (Sudip agreed 9-Dec): edge gauge size-up switch ON (trend leg x1.5 when Deribit > 1.5 and Delta > 1.3, never above today's max size, hedge check kept)."
   }
  ]
 }
