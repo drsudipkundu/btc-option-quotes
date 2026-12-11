@@ -1,13 +1,19 @@
 {
  "commands": [
   {
-   "id": "2026-12-11-s44trail",
-   "t": 1796996598,
+   "id": "2026-12-11-check1211",
+   "t": 1796997137,
    "do": "install",
    "args": [
-    "install_s44.sh"
+    "install_check1211.sh"
    ],
-   "note": "11-Dec stage 44 (Sudip 19:12): tail option PROFIT LOCK at 2x its price + TRAIL 30 % (never sold below its price once locked); NIGHT EXIT in profit after the lock included but OFF (night_tail.json exit_all lock/trail to switch on). Self-tests first, restores on failure. Before 22:30 IST."
+   "note": "11-Dec READ-ONLY full check (Sudip 19:21): every server file vs GitHub, all switches, services, all self-tests. Changes nothing."
+  },
+  {
+   "id": "2026-12-11-status1930",
+   "t": 1796997137,
+   "do": "status",
+   "args": []
   }
  ]
 }
