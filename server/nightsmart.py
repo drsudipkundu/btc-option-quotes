@@ -132,7 +132,13 @@ def tick(self, now, spot, ch, ind, guard=None, is_full=None, min_bid=10.0):
         b = _run(self, now, spot, ch, ind, guard, is_full, min_bid, 3)
     except Exception as e:
         self.log("smart touch strangle 2 failed: %s" % e)
-    return bool(a or b)
+    c = False
+    try:
+        import nighttail                                          # 11-Dec-2026 stage 43: tail buy (state/night_tail.json)
+        c = nighttail.tick(self, now, spot, ch, ind, guard=guard, is_full=is_full)
+    except Exception as e:
+        self.log("tail buy failed: %s" % e)
+    return bool(a or b or c)
 
 
 def _run(self, now, spot, ch, ind, guard, is_full, min_bid, L):
@@ -325,6 +331,11 @@ def _run(self, now, spot, ch, ind, guard, is_full, min_bid, L):
         except Exception as e:
             fit, av, per = 0, None, 0.0
         if fit < 1:
+            try:                                                  # stage 43 trigger B: money short for the next smart strangle -> tail buy
+                import nighttail
+                nighttail.want_b(self, side)
+            except Exception:
+                pass
             changed |= tell("money%d" % ph, "%s: free money %s does not cover 0.001 BTC (about %.2f USD each) - retried every 5 min" % (
                 nm, "cannot be read" if av is None else "%.2f USD" % av, per))
             if changed:

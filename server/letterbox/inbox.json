@@ -1,13 +1,13 @@
 {
  "commands": [
   {
-   "id": "2026-12-11-s42gapb",
-   "t": 1796991200,
+   "id": "2026-12-11-s43tail",
+   "t": 1796993389,
    "do": "install",
    "args": [
-    "install_s42.sh"
+    "install_s43.sh"
    ],
-   "note": "11-Dec stage 42 (Sudip 17:02 'Built b', 17:43 rename): trend leg waits 30 min after the back leg; messages now say 'smart touch strangle 1' and 'smart touch strangle 2' (was smart third leg); + supervisor S8 watches the smart touch + HEDGE BOUGHT shows the MIX aim. Self-tests first, restores on failure. Before 22:30 IST."
+   "note": "11-Dec stage 43 (Sudip 18:17): TAIL BUY - once a night buy one option nearest BTC in the run direction when BTC passes the last protection (A) or money is short for the next smart touch strangle (B); size by locked loss / expected move, cost <= half of tonight's premium; + names smart touch strangle 1/2. Self-tests first, restores on failure. Installed ON. Before 22:30 IST."
   }
  ]
 }
