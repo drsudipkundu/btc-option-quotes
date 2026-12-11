@@ -1,13 +1,13 @@
 {
  "commands": [
   {
-   "id": "2026-12-11-s40smart",
-   "t": 1796976817,
+   "id": "2026-12-11-s41smart3",
+   "t": 1796977624,
    "do": "install",
    "args": [
-    "install_s40.sh"
+    "install_s41.sh"
    ],
-   "note": "11-Dec stage 40 (Sudip 13:39 'built and activate from tonight'): SMART TOUCH - back leg first at L1, trend leg at L3, each with own 3 % protection, after a 15-min slowdown check, full size, recheck after each sale. nightlive.py unchanged. Self-tests first, restores on failure. Installed ON. Must install before 22:30 IST. Off at once: state/night_smart.json on false."
+   "note": "11-Dec stage 41 (Sudip 13:54): SMART THIRD LEG - armed only after the smart touch sold its trend leg; back leg at L1 / trend leg at L3 of the smart-touch legs, own 3 % protection, 15-min slowdown check, full size, recheck. Stage 40 unchanged. Self-tests first, restores on failure. Installed ON. Before 22:30 IST. Off at once: state/night_smart3.json on false."
   }
  ]
 }

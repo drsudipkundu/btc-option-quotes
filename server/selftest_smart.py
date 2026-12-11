@@ -16,7 +16,7 @@ def px(typ, k, spot):
     return round(intr + 300 * math.exp(-abs(k - spot) / 1000.0), 1)
 def chain(spot):
     ch = []
-    for k in range(30000, 64001, 200):
+    for k in range(30000, 76001, 200):
         for typ in ("CE", "PE"):
             p = px(typ, k, spot)
             ch.append(dict(typ=typ, strike=k, exp=EXP, sym="%s-BTC-%d-111226" % (typ[0], k), bid=p, ask=round(p * 1.05 + 0.5, 1)))
@@ -124,6 +124,34 @@ check(not f.opened, "bot disarmed: nothing")
 # 13. put side mirror: BTC falls through the sold put -> back leg is a CALL
 f = Fake(); run(f, ramp(50000, 42000, 60) + ramp(42000, 39800, 40) + [39800] * 60)
 check(f.S["smart"]["side"] == "PE" and len(f.opened) == 1 and f.opened[0][2] == "CE" and f.opened[0][3] > 39800, "put touched: back leg is a CALL above BTC (%s)" % (f.opened[:1],))
+# ---- stage 41: smart THIRD LEG (own switch night_smart3.json, default off)
+json.dump(dict(on=True), open(SM.CFG_F, "w"))
+BIG = ramp(50000, 52000, 60) + ramp(52000, 54200, 40) + [54200] * 40 + ramp(54200, 57600, 40) + [57600] * 40
+f = Fake(); run(f, BIG + ramp(57600, 66000, 60) + [66000] * 60)
+check(len(f.opened) == 2 and "smart3" not in f.S, "third leg switch off (default): nothing beyond the smart touch")
+json.dump(dict(on=True), open(SM.CFG3_F, "w"))
+f = Fake(); run(f, BIG)
+check(len(f.opened) == 2 and (f.S.get("smart3") or {}).get("side") is None, "third leg: not armed before a smart-touch strike is touched")
+tk = f.opened[1][3]
+run(f, ramp(57600, tk + 100, 20), 220)
+check(f.S["smart3"]["side"] == "CE" and len(f.opened) == 2, "third leg armed when BTC touches the smart-touch call %d" % tk)
+lv = SM.levels(f.S["legs"], "CE", set(), lambda l: l.get("set") == "smart" and l.get("kind") == "touch", lambda l: l.get("id") in set(f.S["smart"]["ids"]))
+check(lv and abs(lv[1] - tk) < 1e-6 and lv[3] == tk + 1600, "third leg levels from the smart-touch call and its own protection (%s)" % (lv,))
+run(f, ramp(tk + 100, tk + 2600, 30) + [tk + 2600] * 40, 240)
+check(len(f.opened) == 3 and f.opened[2][0] == "smart3" and f.opened[2][2] == "PE", "third leg back leg (PUT) sold with set smart3 (%s)" % (f.opened[2:],))
+run(f, ramp(tk + 2600, tk + 6000, 40) + [tk + 6000] * 40, 310)
+check(len(f.opened) == 4 and f.opened[3][0] == "smart3" and f.opened[3][2] == "CE" and f.S["smart3"]["done"], "third leg trend leg (CALL) sold at its L3 after slowdown (%s)" % (f.opened[3:],))
+# old third leg on -> smart third leg quiet
+json.dump(dict(mode="on"), open(os.path.join(tmp, "state", "night_l3.json"), "w"))
+import nightl3; orig3 = nightl3.tick; nightl3.tick = lambda *a, **k: False
+f = Fake(); run(f, BIG + ramp(57600, 66000, 60) + [66000] * 60)
+nightl3.tick = orig3
+check(len(f.opened) == 2 and (f.S.get("smart3") or {}).get("side") is None, "old third leg on: smart third leg does nothing")
+json.dump(dict(mode="off"), open(os.path.join(tmp, "state", "night_l3.json"), "w"))
+# smart touch trend leg not sold -> third leg never arms
+f = Fake(); run(f, ramp(50000, 52000, 60) + ramp(52000, 54200, 40) + [54200] * 120)
+check(len(f.opened) == 1 and "smart3" not in f.S, "smart touch trend leg not sold: third leg not armed")
+json.dump(dict(on=False), open(SM.CFG3_F, "w"))
 # 14. switch off again -> nothing new
 json.dump(dict(on=False), open(SM.CFG_F, "w"))
 f = Fake(); run(f, ramp(50000, 52000, 60) + ramp(52000, 54200, 40) + [54200] * 40); check(not f.opened, "switch off: nothing")

@@ -28,6 +28,7 @@ import os, json, math, time as _t, datetime as _dt
 
 HOME = os.environ.get("BOT_HOME", os.path.expanduser("~/deltabot"))
 CFG_F = os.path.join(HOME, "state", "night_smart.json")
+CFG3_F = os.path.join(HOME, "state", "night_smart3.json")     # stage 41 smart third leg, own switch
 C = 0.001
 DEF = dict(on=False, size=1.0, k=1.5, wing=0.03, min_left_s=7200, min_d=0.003, pause_min=15, check_s=300,
            wing_max_frac=0.5, money_check=True, money_safety=1.1, tries=3)
@@ -38,6 +39,15 @@ def scfg():
     v = dict(DEF)
     try:
         v.update(json.load(open(CFG_F)))
+    except Exception:
+        pass
+    return v
+
+
+def s3cfg():
+    v = dict(DEF)
+    try:
+        v.update(json.load(open(CFG3_F)))
     except Exception:
         pass
     return v
@@ -80,14 +90,18 @@ def _pick(chx, full, is_full, typ, tgt, min_bid):
     return None
 
 
-def levels(legs, side, smart_ids):
-    """tonight's side: (sold qty, average strike, breakeven L1, protection strike L3) from OPEN sold legs and their protections"""
-    sold = [l for l in legs if l.get("dir") == "S" and l.get("kind") in SOLD_KINDS and l["side"] == side and not l.get("closed")]
+def levels(legs, side, smart_ids, sold_ok=None, wing_ok=None):
+    """the touched side: (sold qty, average strike, breakeven L1, protection strike L3) from OPEN sold legs and their protections.
+    Smart touch: tonight's trend/opposite legs and their protections (smart's own excluded).
+    Third leg: the smart-touch legs and their own protections (sold_ok / wing_ok given)."""
+    sold_ok = sold_ok or (lambda l: l.get("kind") in SOLD_KINDS)
+    wing_ok = wing_ok or (lambda l: l.get("id") not in smart_ids)
+    sold = [l for l in legs if l.get("dir") == "S" and sold_ok(l) and l["side"] == side and not l.get("closed")]
     if not sold:
         return None
     qs = sum(float(l["qty"]) for l in sold)
     ks = sum(float(l["strike"]) * float(l["qty"]) for l in sold) / qs
-    wl = [l for l in legs if l.get("kind") == "wing" and l["side"] == side and not l.get("closed") and l.get("id") not in smart_ids]
+    wl = [l for l in legs if l.get("kind") == "wing" and l["side"] == side and not l.get("closed") and wing_ok(l)]
     pv = (sum(float(l["entry"]) * float(l["qty"]) for l in sold) - sum(float(l["entry"]) * float(l["qty"]) for l in wl)) / qs
     be = ks + pv if side == "CE" else ks - pv
     kw = (min(float(l["strike"]) for l in wl) if side == "CE" else max(float(l["strike"]) for l in wl)) if wl else None
@@ -110,8 +124,21 @@ def slowing(hist, now_ts, spot, t0, s0, side, pause_min):
 
 
 def tick(self, now, spot, ch, ind, guard=None, is_full=None, min_bid=10.0):
-    """called from nighttouch.tick every bot tick while tonight's sale is open. Returns True if state changed."""
-    cfg = scfg()
+    """called from nighttouch.tick every bot tick while tonight's sale is open: smart touch, then (stage 41) the smart third leg"""
+    a = _run(self, now, spot, ch, ind, guard, is_full, min_bid, 1)
+    b = False
+    try:
+        b = _run(self, now, spot, ch, ind, guard, is_full, min_bid, 3)
+    except Exception as e:
+        self.log("smart third leg failed: %s" % e)
+    return bool(a or b)
+
+
+def _run(self, now, spot, ch, ind, guard, is_full, min_bid, L):
+    """L = 1: smart touch (stage 40) on tonight's trend/opposite legs.
+    L = 3: smart THIRD LEG (stage 41): same rules, armed only after the smart touch sold its trend leg (L3), on a touch of a
+           smart-touch sold strike; levels from the smart-touch legs and their own protections. Own switch night_smart3.json."""
+    cfg = scfg() if L == 1 else s3cfg()
     if not cfg.get("on"):
         return False
     S = self.S
@@ -124,10 +151,27 @@ def tick(self, now, spot, ch, ind, guard=None, is_full=None, min_bid=10.0):
             return False
     except Exception:
         pass
+    if L == 3:
+        try:
+            import nightl3
+            if str(nightl3.lcfg().get("mode", "off")) != "off":  # never together with the old third leg
+                return False
+        except Exception:
+            pass
+        T1 = S.get("smart") or {}
+        if T1.get("night") != nt or float((T1.get("sold") or [0, 0])[1]) <= 0:
+            return False                                         # only after the smart touch sold its trend leg
+        smart_ids = set(T1.get("ids", []))
+        sold_ok = lambda l: l.get("set") == "smart" and l.get("kind") == "touch"
+        wing_ok = lambda l: l.get("id") in smart_ids
+        KEY, LAB = "smart3", "smart third leg"
+    else:
+        sold_ok = wing_ok = None
+        KEY, LAB = "smart", "smart touch"
     is_full = is_full or (lambda o, full: False)
-    T = S.get("smart")
+    T = S.get(KEY)
     if not T or T.get("night") != nt:
-        T = S["smart"] = dict(night=nt, side=None, phase=0, h=[], told=[], next=0, sold=[0.0, 0.0], tries=[0, 0], ids=[], done=False)
+        T = S[KEY] = dict(night=nt, side=None, phase=0, h=[], told=[], next=0, sold=[0.0, 0.0], tries=[0, 0], ids=[], done=False)
     if T.get("done"):
         return False
     nowts = now.timestamp()
@@ -140,7 +184,7 @@ def tick(self, now, spot, ch, ind, guard=None, is_full=None, min_bid=10.0):
     if left < float(cfg["min_left_s"]):
         if T["side"] is not None and not T.get("late_told"):
             T["late_told"] = True
-            self.notify("%s smart touch stopped" % self.lab, "less than 2 h to expiry - nothing more is sold tonight (phase %d reached)" % T["phase"])
+            self.notify(("%s " + LAB + " stopped") % self.lab, "less than 2 h to expiry - nothing more is sold tonight (phase %d reached)" % T["phase"])
             self.save()
         return False
     legs = S.get("legs", [])
@@ -150,18 +194,18 @@ def tick(self, now, spot, ch, ind, guard=None, is_full=None, min_bid=10.0):
     def tell(key, msg):
         if key not in T["told"]:
             T["told"].append(key)
-            self.notify("%s smart touch waiting" % self.lab, msg)
+            self.notify(("%s " + LAB + " waiting") % self.lab, msg)
             return True
         return False
 
     if T["side"] is None:
         for l in tonight:
-            if l.get("dir") == "S" and l.get("kind") in SOLD_KINDS and not l.get("closed") and (
+            if l.get("dir") == "S" and (sold_ok(l) if sold_ok else l.get("kind") in SOLD_KINDS) and not l.get("closed") and (
                     (l["side"] == "CE" and spot >= l["strike"]) or (l["side"] == "PE" and spot <= l["strike"])):
                 T["side"] = l["side"]
                 T["trig"] = dict(sym=l["sym"], strike=l["strike"], spot=round(spot, 1), t=now.isoformat())
                 T["next"] = 0
-                self.notify("%s smart touch armed" % self.lab, "%s touched at BTC %.0f; back leg at L1 (breakeven), trend leg at L3 (protection), each after a %d-min slowdown check" % (
+                self.notify(("%s " + LAB + " armed") % self.lab, "%s touched at BTC %.0f; back leg at L1 (breakeven), trend leg at L3 (protection), each after a %d-min slowdown check" % (
                     l["sym"], spot, int(cfg["pause_min"])))
                 changed = True
                 break
@@ -176,10 +220,11 @@ def tick(self, now, spot, ch, ind, guard=None, is_full=None, min_bid=10.0):
     T["next"] = nowts + float(cfg["check_s"])
     side = T["side"]
     ph = T["phase"]
-    lv = levels(tonight, side, set(T["ids"]))
+    excl = set(T["ids"]) | set((S.get("smart3") or {}).get("ids", []) if L == 1 else [])
+    lv = levels(tonight, side, excl, sold_ok, wing_ok)
     if lv is None:
         T["done"] = True
-        self.notify("%s smart touch ended" % self.lab, "tonight's sold option on the touched side is already closed - nothing to cover")
+        self.notify(("%s " + LAB + " ended") % self.lab, "tonight's sold option on the touched side is already closed - nothing to cover")
         self.save()
         return True
     qs_side, ks, be, kw = lv
@@ -244,7 +289,7 @@ def tick(self, now, spot, ch, ind, guard=None, is_full=None, min_bid=10.0):
     q_all = floor_c(qs_side * float(cfg["size"]))
     qs = floor_c(q_all - float(T["sold"][ph]))
     if qs < C - 1e-9:
-        return _next_phase(self, T, ph, "size %.3f" % q_all)
+        return _next_phase(self, T, ph, "size %.3f" % q_all, LAB)
     saved_w = self.cfg.get("wing")
     self.cfg["wing"] = float(cfg["wing"])
     try:
@@ -286,13 +331,13 @@ def tick(self, now, spot, ch, ind, guard=None, is_full=None, min_bid=10.0):
             if changed:
                 self.save()
             return changed
-    note = "smart touch phase %d (%s, %s leg): %s touched at %.0f; now BTC %.0f; candidate %d/%d net %.1f, breakeven %.0f reached %s %.0f; slowing (%d-min)" % (
+    note = LAB + " phase %d (%s, %s leg): %s touched at %.0f; now BTC %.0f; candidate %d/%d net %.1f, breakeven %.0f reached %s %.0f; slowing (%d-min)" % (
         ph + 1, "L1" if ph == 0 else "L3", "back" if ph == 0 else "trend", T["trig"]["sym"], T["trig"]["spot"], spot,
         oc["strike"], op["strike"], prem, inner, "breakeven" if ph == 0 else "protection", ref, int(cfg["pause_min"]))
     before = set(l.get("id") for l in S.get("legs", []))
     self.cfg["wing"] = float(cfg["wing"])
     try:
-        l = self._open(now, spot, "smart", "touch", sd, o, qs, "S", note)
+        l = self._open(now, spot, KEY, "touch", sd, o, qs, "S", note)
     finally:
         self.cfg["wing"] = saved_w
     new = [x for x in S.get("legs", []) if x.get("id") not in before]
@@ -306,24 +351,24 @@ def tick(self, now, spot, ch, ind, guard=None, is_full=None, min_bid=10.0):
         chk = "all legs in place (sold %.3f, protection %.3f)" % (sold_q, wing_q) if wing_q >= sold_q - 1e-9 else \
             "PROTECTION SHORT: sold %.3f, protection %.3f - the normal hedge retry keeps buying every 5 min" % (sold_q, wing_q)
         T.setdefault("checks", []).append(chk)
-        self.notify("%s smart touch %s sold" % (self.lab, nm), "%s %.3f BTC; %s; %s" % (o["sym"], got, chk, note))
+        self.notify(("%s " + LAB + " %s sold") % (self.lab, nm), "%s %.3f BTC; %s; %s" % (o["sym"], got, chk, note))
         if T["sold"][ph] >= q_all - 1e-9:
-            _next_phase(self, T, ph, None)
+            _next_phase(self, T, ph, None, LAB)
     else:
         T["tries"][ph] += 1
         if T["tries"][ph] >= int(cfg["tries"]):
-            self.notify("%s smart touch %s given up" % (self.lab, nm), "not sold after %d tries (%s)" % (T["tries"][ph], o["sym"]))
-            _next_phase(self, T, ph, None)
+            self.notify(("%s " + LAB + " %s given up") % (self.lab, nm), "not sold after %d tries (%s)" % (T["tries"][ph], o["sym"]))
+            _next_phase(self, T, ph, None, LAB)
     self.save()
     return True
 
 
-def _next_phase(self, T, ph, why):
+def _next_phase(self, T, ph, why, LAB="smart touch"):
     T["phase"] = ph + 1
     if T["phase"] >= 2:
         T["done"] = True
     if why:
-        self.notify("%s smart touch phase %d skipped" % (self.lab, ph + 1), why)
+        self.notify(("%s " + LAB + " phase %d skipped") % (self.lab, ph + 1), why)
     T["next"] = 0
     self.save()
     return True
