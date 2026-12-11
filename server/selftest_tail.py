@@ -66,4 +66,38 @@ f = Fake(); TL.tick(f, at(3, 0), 54200, chain(54200), IND); check(not f.opened, 
 json.dump(dict(on=False), open(TL.CFG_F, "w"))
 f = Fake(); TL.want_b(f, "CE"); TL.tick(f, at(3, 0), 54200, chain(54200), IND); check(not f.opened, "switch off: nothing")
 f = Fake(); f.cfg["armed"] = False; json.dump(dict(on=True), open(TL.CFG_F, "w")); TL.tick(f, at(3, 0), 54200, chain(54200), IND); check(not f.opened, "bot disarmed: nothing")
+# ---- stage 44: profit lock + trail, optional night exit
+def chain_with(sym, bid, spot=54200):
+    ch = chain(spot)
+    for o in ch:
+        if o["sym"] == sym: o["bid"] = bid; o["ask"] = bid + 5
+    return ch
+class Fake2(Fake):
+    def __init__(self):
+        Fake.__init__(self)
+        self.S["legs"].append(dict(id=9, set="tail", kind="tail", side="CE", sym="C-BTC-54000-111226", strike=54000, qty=0.01, dir="B", entry=50.0, t="2026-12-11T03:00:00+05:30", closed=False, fee=0.0))
+        self.S["tail"] = dict(night="2026-12-10", done=True, told=[])
+        self.closed = []; self.closed_all = []
+    def _close(self, now, spot, leg, o, why):
+        leg["closed"] = True; self.closed.append((leg["sym"], why)); return 1.0
+    def _close_all(self, now, spot, ch, why, note):
+        self.closed_all.append(why); return True
+json.dump(dict(on=True), open(TL.CFG_F, "w"))
+SYM = "C-BTC-54000-111226"
+f = Fake2(); TL.tick(f, at(3, 5), 54200, chain_with(SYM, 80), IND); check(not f.closed and not f.S["legs"][-1].get("locked"), "stage 44: worth 80 (< 2 x 50): not locked")
+TL.tick(f, at(3, 10), 54200, chain_with(SYM, 120), IND); check(f.S["legs"][-1].get("locked") and any("LOCKED" in m for m in f.msgs), "stage 44: worth 120 (>= 2 x 50): locked, told")
+TL.tick(f, at(3, 15), 54200, chain_with(SYM, 300), IND); check(not f.closed and f.S["legs"][-1]["pk"] == 300, "stage 44: rises to 300: held, best 300")
+TL.tick(f, at(3, 20), 54200, chain_with(SYM, 215), IND); check(not f.closed, "stage 44: 215 above the floor 210 (300 - 30 %): held")
+TL.tick(f, at(3, 25), 54200, chain_with(SYM, 205), IND); check(f.closed == [(SYM, "TRAIL")] and any("sold by the trail" in m for m in f.msgs), "stage 44: 205 below 210: sold by the trail")
+f = Fake2(); TL.tick(f, at(3, 5), 54200, chain_with(SYM, 120), IND); TL.tick(f, at(3, 10), 54200, chain_with(SYM, 45), IND)
+check(f.closed == [(SYM, "TRAIL")], "stage 44: locked then falls under its own price: sold at the floor = its price (never a loss after lock)")
+check(not f.closed_all, "stage 44: night exit off by default: nothing else closed")
+json.dump(dict(on=True, exit_all="lock"), open(TL.CFG_F, "w"))
+f = Fake2(); TL.tick(f, at(3, 5), 54200, chain_with(SYM, 120), IND)
+check(not f.closed_all, "stage 44: exit at lock, night still in loss at market: nothing closed")
+f = Fake2()
+for l in f.S["legs"][:4]: l["closed"] = True; l["pnl"] = 5.0
+TL.tick(f, at(3, 5), 54200, chain_with(SYM, 120), IND)
+check(f.closed_all == ["TAILEXIT"] and any("NIGHT EXIT" in m for m in f.msgs), "stage 44: exit at lock and night in profit: everything closed, told")
+json.dump(dict(on=True), open(TL.CFG_F, "w"))
 print("ALL %d TAIL BUY CHECKS PASSED" % ok)

@@ -13,13 +13,18 @@ Quantity (mathematical): the loss already locked on that side = for every open s
 Backtest (agreed engine, stage 42 base, Rs/0.01): history 6,241 -> 6,200/yr (13 buys in 6.8 yrs), open loss -2,208 -> -2,311;
 synthetic: real-like worst path -340 -> +1,943/yr, crash 5,639 -> 8,159 and drawdown 10,022 -> 6,484, bull -77 -> +304.
 Switch: state/night_tail.json {"on": true, "cap": 0.5, "min_left_s": 3600, "trig_a": true, "trig_b": true}. "on": false = off at once.
+STAGE 44 (11-Dec-2026, Sudip 19:12 "Built"): PROFIT LOCK + TRAIL on the bought option - once its bid reaches lock (2) x its price,
+  the bot keeps the higher of its price and (best bid x (1 - trail 0.3)) and sells it when the bid falls to that floor.
+  Optional NIGHT EXIT ("exit_all": "lock" or "trail", default "off"): when the option has locked (or its trail sold) and the whole
+  night's running P&L (all legs at market) is above 0, everything is closed. Backtest: history 6,200 -> 6,236/yr with lock+trail;
+  night exit at lock 6,444 (3 nights) but slightly worse in most synthetic markets -> installed OFF.
 """
 import os, json, math, time as _t
 
 HOME = os.environ.get("BOT_HOME", os.path.expanduser("~/deltabot"))
 CFG_F = os.path.join(HOME, "state", "night_tail.json")
 C = 0.001
-DEF = dict(on=False, cap=0.5, min_left_s=3600, trig_a=True, trig_b=True, money_safety=0.9)
+DEF = dict(on=False, cap=0.5, min_left_s=3600, trig_a=True, trig_b=True, money_safety=0.9, lock=2.0, trail=0.3, exit_all="off")
 
 
 def tcfg():
@@ -92,7 +97,7 @@ def tick(self, now, spot, ch, ind, guard=None, is_full=None):
     if not T or T.get("night") != nt:
         T = S["tail"] = dict(night=nt, done=False, told=[])
     if T.get("done"):
-        return False
+        return manage(self, now, spot, ch, cfg, T)
     left = S["exp"] - now.timestamp()
     if left < float(cfg["min_left_s"]):
         return False
@@ -150,3 +155,68 @@ def tick(self, now, spot, ch, ind, guard=None, is_full=None):
     self.notify("%s TAIL BUY %s" % (self.lab, "done" if l else "not filled"), "%s %.3f BTC @ about %.1f; %s" % (o["sym"], q, ask, note))
     self.save()
     return True
+
+
+def night_running(legs, bids, asks):
+    """running P&L of tonight's legs in USD: closed legs' booked P&L + open legs at market (sold at ask, bought at bid)"""
+    v = 0.0
+    for l in legs:
+        if l.get("closed"):
+            v += float(l.get("pnl") or 0.0)
+        else:
+            q = float(l["qty"]); e = float(l["entry"])
+            if l.get("dir") == "S":
+                a = asks.get(l.get("sym"))
+                if a is None: return None
+                v += (e - a) * q - float(l.get("fee") or 0.0)
+            else:
+                b = bids.get(l.get("sym"), 0.0)
+                v += (b - e) * q - float(l.get("fee") or 0.0)
+    return v
+
+
+def manage(self, now, spot, ch, cfg, T):
+    """stage 44: profit lock + trail on the bought option; optional night exit in profit"""
+    S = self.S
+    legs = S.get("legs", [])
+    tl = [l for l in legs if l.get("set") == "tail" and l.get("dir") == "B" and not l.get("closed")]
+    if not tl and not T.get("exit_due"):
+        return False
+    bids = {x["sym"]: float(x.get("bid") or 0) for x in ch}
+    asks = {x["sym"]: float(x.get("ask") or 0) for x in ch if float(x.get("ask") or 0) > 0}
+    changed = False
+    for l in tl:
+        b = bids.get(l.get("sym"), 0.0)
+        e = float(l["entry"])
+        pk = max(float(l.get("pk") or 0.0), b)
+        if pk != l.get("pk"):
+            l["pk"] = pk; changed = True
+        if pk >= float(cfg["lock"]) * e and e > 0:
+            if not l.get("locked"):
+                l["locked"] = True; changed = True
+                self.notify("%s tail option profit LOCKED" % self.lab, "%s worth %.1f (bought %.1f): it will be sold if it falls to %.1f" % (
+                    l["sym"], b, e, max(e, pk * (1 - float(cfg["trail"])))))
+                if cfg.get("exit_all") == "lock":
+                    T["exit_due"] = True
+            floor = max(e, pk * (1 - float(cfg["trail"])))
+            if b <= floor and b > 0:
+                pnl = self._close(now, spot, l, None, "TRAIL")
+                changed = True
+                if pnl is not None:
+                    self.notify("%s tail option sold by the trail" % self.lab, "%s at about %.1f (best %.1f, bought %.1f), P&L %.2f USD" % (l["sym"], b, pk, e, pnl))
+                    if cfg.get("exit_all") == "trail":
+                        T["exit_due"] = True
+    if T.get("exit_due") and not T.get("exited"):
+        nt = S.get("night")
+        tonight = [l for l in legs if str(l.get("t", ""))[:10] >= str(nt)[:10]] or legs
+        run = night_running(tonight, bids, asks)
+        if run is not None and run > 0:
+            T["exited"] = True; changed = True
+            self.notify("%s NIGHT EXIT in profit" % self.lab, "the tail option locked its profit and the whole night is up %.2f USD at market - closing everything" % run)
+            try:
+                self._close_all(now, spot, ch, "TAILEXIT", "closed in profit after the tail option locked")
+            except Exception as e:
+                self.log("night exit failed: %s" % e)
+    if changed:
+        self.save()
+    return changed
