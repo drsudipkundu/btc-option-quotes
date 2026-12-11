@@ -1,13 +1,13 @@
 {
  "commands": [
   {
-   "id": "2026-12-10-s39mix",
-   "t": 1796918408,
+   "id": "2026-12-11-s40smart",
+   "t": 1796976817,
    "do": "install",
    "args": [
-    "install_s39.sh"
+    "install_s40.sh"
    ],
-   "note": "10-Dec stage 39 (Sudip): MIX protection distance - closest of 1.5-4 % costing <= 25 % of the sold price, max 2.5 % on moved nights. Sold legs unchanged. Self-tests first, restores on failure. Must install before 22:30 IST (else re-post tomorrow after 17:25). Off at once: state/night_wingmix.json on false."
+   "note": "11-Dec stage 40 (Sudip 13:39 'built and activate from tonight'): SMART TOUCH - back leg first at L1, trend leg at L3, each with own 3 % protection, after a 15-min slowdown check, full size, recheck after each sale. nightlive.py unchanged. Self-tests first, restores on failure. Installed ON. Must install before 22:30 IST. Off at once: state/night_smart.json on false."
   }
  ]
 }

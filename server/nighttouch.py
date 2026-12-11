@@ -86,7 +86,13 @@ def tick(self, now, spot, ch, ind, guard=None, is_full=None, min_bid=10.0):
         b = nightl3.tick(self, now, spot, ch, ind, guard=guard, is_full=is_full, min_bid=min_bid)
     except Exception as e:
         self.log("third leg failed: %s" % e)
-    return bool(a or b)
+    c = False
+    try:
+        import nightsmart                    # 11-Dec-2026 stage 40: smart touch, back leg first (state/night_smart.json)
+        c = nightsmart.tick(self, now, spot, ch, ind, guard=guard, is_full=is_full, min_bid=min_bid)
+    except Exception as e:
+        self.log("smart touch failed: %s" % e)
+    return bool(a or b or c)
 
 
 def _tick_touch(self, now, spot, ch, ind, guard=None, is_full=None, min_bid=10.0):
