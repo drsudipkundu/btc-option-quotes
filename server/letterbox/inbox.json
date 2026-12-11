@@ -1,13 +1,13 @@
 {
  "commands": [
   {
-   "id": "2026-12-11-s42gap",
-   "t": 1796989148,
+   "id": "2026-12-11-s42gapb",
+   "t": 1796991200,
    "do": "install",
    "args": [
     "install_s42.sh"
    ],
-   "note": "11-Dec stage 42 (Sudip 17:02 'Built b'): smart touch trend leg waits 30 min after the back leg + supervisor S8 watches the smart touch + HEDGE BOUGHT message shows the MIX aim (these two did not go in with stage 41). Self-tests first, restores on failure. Before 22:30 IST. Undo the wait: night_smart.json trend_gap_min 0."
+   "note": "11-Dec stage 42 (Sudip 17:02 'Built b', 17:43 rename): trend leg waits 30 min after the back leg; messages now say 'smart touch strangle 1' and 'smart touch strangle 2' (was smart third leg); + supervisor S8 watches the smart touch + HEDGE BOUGHT shows the MIX aim. Self-tests first, restores on failure. Before 22:30 IST."
   }
  ]
 }

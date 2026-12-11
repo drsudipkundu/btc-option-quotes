@@ -1,4 +1,4 @@
-"""STAGE 40 (11-Dec-2026, Sudip "Built and activate from tonight"): SMART TOUCH strangle, back leg first, with a slope pause.
+"""STAGE 40 (11-Dec-2026, Sudip "Built and activate from tonight"): SMART TOUCH STRANGLE 1, back leg first, with a slope pause.
 
 Armed when BTC touches the strike of an option sold tonight (trend leg or opposite leg, kinds "main"/"extra"), at least 2 h
 before expiry, once per night. From then on, every 5 minutes, the bot prices a candidate strangle from the live chain:
@@ -131,13 +131,13 @@ def tick(self, now, spot, ch, ind, guard=None, is_full=None, min_bid=10.0):
     try:
         b = _run(self, now, spot, ch, ind, guard, is_full, min_bid, 3)
     except Exception as e:
-        self.log("smart third leg failed: %s" % e)
+        self.log("smart touch strangle 2 failed: %s" % e)
     return bool(a or b)
 
 
 def _run(self, now, spot, ch, ind, guard, is_full, min_bid, L):
     """L = 1: smart touch (stage 40) on tonight's trend/opposite legs.
-    L = 3: smart THIRD LEG (stage 41): same rules, armed only after the smart touch sold its trend leg (L3), on a touch of a
+    L = 3: SMART TOUCH STRANGLE 2 (stage 41, called "smart third leg" until 11-Dec 17:43): same rules, armed only after the smart touch sold its trend leg (L3), on a touch of a
            smart-touch sold strike; levels from the smart-touch legs and their own protections. Own switch night_smart3.json."""
     cfg = scfg() if L == 1 else s3cfg()
     if not cfg.get("on"):
@@ -165,10 +165,10 @@ def _run(self, now, spot, ch, ind, guard, is_full, min_bid, L):
         smart_ids = set(T1.get("ids", []))
         sold_ok = lambda l: l.get("set") == "smart" and l.get("kind") == "touch"
         wing_ok = lambda l: l.get("id") in smart_ids
-        KEY, LAB = "smart3", "smart third leg"
+        KEY, LAB = "smart3", "smart touch strangle 2"
     else:
         sold_ok = wing_ok = None
-        KEY, LAB = "smart", "smart touch"
+        KEY, LAB = "smart", "smart touch strangle 1"
     is_full = is_full or (lambda o, full: False)
     T = S.get(KEY)
     if not T or T.get("night") != nt:
@@ -382,7 +382,7 @@ def _run(self, now, spot, ch, ind, guard, is_full, min_bid, L):
     return True
 
 
-def _next_phase(self, T, ph, why, LAB="smart touch"):
+def _next_phase(self, T, ph, why, LAB="smart touch strangle 1"):
     T["phase"] = ph + 1
     if T["phase"] >= 2:
         T["done"] = True
