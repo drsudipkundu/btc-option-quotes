@@ -124,6 +124,18 @@ check(not f.opened, "bot disarmed: nothing")
 # 13. put side mirror: BTC falls through the sold put -> back leg is a CALL
 f = Fake(); run(f, ramp(50000, 42000, 60) + ramp(42000, 39800, 40) + [39800] * 60)
 check(f.S["smart"]["side"] == "PE" and len(f.opened) == 1 and f.opened[0][2] == "CE" and f.opened[0][3] > 39800, "put touched: back leg is a CALL above BTC (%s)" % (f.opened[:1],))
+# ---- stage 42: trend leg waits after the back leg (default 30 min; 60 used here so the wait is visible on this path)
+PATH42 = ramp(50000, 52000, 60) + ramp(52000, 54200, 40) + [54200] * 20 + ramp(54200, 58000, 6) + [58000] * 25   # back ~min 104, L3 + slow ~min 145
+json.dump(dict(on=True, trend_gap_min=60), open(SM.CFG_F, "w"))
+f = Fake(); run(f, PATH42)
+tb = f.S["smart"].get("t_back"); check(tb and len(f.opened) == 1 and any("waits 60 min" in m for m in f.msgs), "stage 42: L3 + slowdown inside the wait -> trend leg waits, told")
+run(f, [58000] * 30, len(PATH42))
+check(len(f.opened) == 2 and f.opened[1][2] == "CE" and (f.opened[1][7].timestamp() - tb) >= 3600, "stage 42: trend leg sold once the wait is over")
+json.dump(dict(on=True, trend_gap_min=0), open(SM.CFG_F, "w"))
+f = Fake(); run(f, PATH42)
+check(len(f.opened) == 2, "stage 42: trend_gap_min 0 = stage 40 behaviour (sold at once)")
+json.dump(dict(on=True), open(SM.CFG_F, "w"))
+check(SM.scfg()["trend_gap_min"] == 30, "stage 42: default wait 30 min")
 # ---- stage 41: smart THIRD LEG (own switch night_smart3.json, default off)
 json.dump(dict(on=True), open(SM.CFG_F, "w"))
 BIG = ramp(50000, 52000, 60) + ramp(52000, 54200, 40) + [54200] * 40 + ramp(54200, 57600, 40) + [57600] * 40

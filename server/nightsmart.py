@@ -22,7 +22,8 @@ option and its protection are both in the book; missing protection is reported (
 Not before 2 h to expiry ends; once each phase per night. The old touch strangle (night_touch.json) must stay OFF.
 Backtest (agreed engine, stage 39 base, Rs per 0.01, Feb-2020..Dec-2026): profit 6,016 -> 6,263/yr, worst night -2,192 -> -1,640,
 open loss -2,208 -> -2,208, drawdown 2,880 -> 2,492, return 218 % -> 227 %, fired 10 nights in 6.8 years.
-Switch: state/night_smart.json {"on": true}.  "on": false = off at once (nothing new is sold; sold legs stay as they are).
+Stage 42 (11-Dec-2026, option B): the trend leg waits trend_gap_min (30) minutes after the back leg was sold before its own check.
+Switch: state/night_smart.json {"on": true} (optional "trend_gap_min": 0 = old stage 40 behaviour).  "on": false = off at once (nothing new is sold; sold legs stay as they are).
 """
 import os, json, math, time as _t, datetime as _dt
 
@@ -30,7 +31,7 @@ HOME = os.environ.get("BOT_HOME", os.path.expanduser("~/deltabot"))
 CFG_F = os.path.join(HOME, "state", "night_smart.json")
 CFG3_F = os.path.join(HOME, "state", "night_smart3.json")     # stage 41 smart third leg, own switch
 C = 0.001
-DEF = dict(on=False, size=1.0, k=1.5, wing=0.03, min_left_s=7200, min_d=0.003, pause_min=15, check_s=300,
+DEF = dict(on=False, size=1.0, k=1.5, wing=0.03, min_left_s=7200, min_d=0.003, pause_min=15, check_s=300, trend_gap_min=30, ovr_atr=None,
            wing_max_frac=0.5, money_check=True, money_safety=1.1, tries=3)
 SOLD_KINDS = ("main", "extra")
 
@@ -263,6 +264,22 @@ def _run(self, now, spot, ch, ind, guard, is_full, min_bid, L):
                      inner=round(inner, 1), ref=round(ref, 1), level="L1" if ph == 0 else "L3")
     if not hit:
         return True
+    if ph == 1 and T.get("t_back") and float(cfg.get("trend_gap_min") or 0) > 0 and nowts < T["t_back"] + float(cfg["trend_gap_min"]) * 60:
+        # 11-Dec-2026 stage 42 (option B): the trend leg waits at least trend_gap_min after the back leg was sold, so one short bounce
+        # cannot trigger both legs. Optional ovr_atr: BTC already ran ovr_atr x ATR beyond the back-leg sale price -> no wait.
+        ovr = False
+        try:
+            if cfg.get("ovr_atr") and ind.get("atr") and T.get("s_back"):
+                run = (spot - T["s_back"]) if side == "CE" else (T["s_back"] - spot)
+                ovr = run >= float(cfg["ovr_atr"]) * float(ind["atr"])
+        except Exception:
+            ovr = False
+        if not ovr:
+            changed |= tell("gap%d" % ph, "level L3 reached; the trend leg waits %d min after the back leg (sold %s) before its own slowdown check" % (
+                int(cfg["trend_gap_min"]), _dt.datetime.fromtimestamp(T["t_back"], _dt.timezone(_dt.timedelta(hours=5, minutes=30))).strftime("%H:%M")))
+            if changed:
+                self.save()
+            return changed
     if not (ac <= float(cfg["wing_max_frac"]) * bc and ap <= float(cfg["wing_max_frac"]) * bp):
         changed |= tell("dear%d" % ph, "level %s reached but a protection costs more than half its sold option - still checking" % ("L1" if ph == 0 else "L3"))
         if changed:
@@ -345,6 +362,8 @@ def _run(self, now, spot, ch, ind, guard, is_full, min_bid, L):
     if l:
         got = float(l.get("qty") or qs)
         T["sold"][ph] = round(float(T["sold"][ph]) + got, 3)
+        if ph == 0 and not T.get("t_back"):
+            T["t_back"] = nowts; T["s_back"] = round(float(spot), 1)
         # RECHECK: the sold option and its protection both in the book
         sold_q = round(sum(float(x["qty"]) for x in new if x.get("dir") == "S"), 3)
         wing_q = round(sum(float(x["qty"]) for x in new if x.get("kind") == "wing" and x.get("side") == sd), 3)
