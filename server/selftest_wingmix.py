@@ -98,4 +98,14 @@ pleg = dict(id=7, kind="extra", dir="S", side="PE", strike=49000, entry=40.0, sy
 b = bot(chain({}, pa)); pc = b._wing_cands(dict(pleg), SPOT, 0.04)
 check("10 put: 1.5 %% below = 48,250 -> 48,200 first (ask %.0f)" % pa[48200], pc[0]["strike"] == 48200)
 
+# 11-Dec-2026: explanation line for the HEDGE BOUGHT message
+setsw()
+b = bot(chain(asks)); lx = dict(leg); WM.pick_w(b, lx, SPOT, 0.04)
+ex = WM.explain(lx, 51800, SPOT)
+check("11 explain: aimed 1.5 %% within budget, no 'farther' (%s)" % ex, "aimed 1.5 %" in ex and "budget" in ex and "farther" not in ex)
+b = bot(chain(a4), hv14=0.40); ly = dict(leg); WM.pick_w(b, ly, SPOT, 0.04)
+ey = WM.explain(ly, 53000, SPOT)
+check("12 explain: moved night cap, bought farther (%s)" % ey, "aimed 2.5 %" in ey and "moved night" in ey and "farther" in ey)
+check("13 explain: no MIX distance -> empty", WM.explain(dict(leg), 53000, SPOT) == "")
+
 print("ALL %d CHECKS PASSED" % ok)

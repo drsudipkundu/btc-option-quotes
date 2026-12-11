@@ -45,6 +45,7 @@ def pick_w(bot, leg, spot, w):
     if e <= 0 or spot <= 0:
         return w
     sel = std
+    why = "no closer distance within the %.0f %% budget" % (float(c["budget"]) * 100)
     for ww in c["steps"]:
         ww = float(ww)
         if ww > std + 1e-9:
@@ -52,18 +53,38 @@ def pick_w(bot, leg, spot, w):
         cands = bot._wing_cands_raw(leg, spot, ww)
         if cands and 0 < float(cands[0].get("ask") or 0) <= float(c["budget"]) * e:
             sel = ww
+            why = "closest within the %.0f %% budget" % (float(c["budget"]) * 100)
             break
     moved = float((bot.S or {}).get("hv14_night") or 0) > MOVED_HV
-    if moved:
-        sel = min(sel, float(c["moved_cap"]))
+    if moved and sel > float(c["moved_cap"]) + 1e-9:
+        sel = float(c["moved_cap"])
+        why = "moved night, capped at %.1f %%" % (float(c["moved_cap"]) * 100)
     try:
         for l in bot.S.get("legs", []):
             if l.get("id") == leg.get("id") and leg.get("id", -1) >= 0:
                 l["w_mix"] = sel
+                l["w_mix_why"] = why
         leg["w_mix"] = sel
+        leg["w_mix_why"] = why
         if abs(sel - std) > 1e-9:
             bot.log("stage 39 MIX: protection for %s (sold @ %.1f) at %.1f %% instead of %.1f %%%s" % (
                 leg.get("sym", "?"), e, sel * 100, std * 100, " (moved night, cap %.1f %%)" % (float(c["moved_cap"]) * 100) if moved else ""))
     except Exception:
         pass
     return sel
+
+
+def explain(leg, strike, spot):
+    """11-Dec-2026: one line for the HEDGE BOUGHT message - the distance MIX aimed at and why, and whether the buyer had to go
+    farther (nearer strikes above the price ceiling). Empty when MIX did not set a distance."""
+    try:
+        w = leg.get("w_mix")
+        if not w or not spot:
+            return ""
+        got = abs(float(strike) - float(leg["strike"])) / float(spot)
+        s = "; MIX aimed %.1f %% (%s)" % (float(w) * 100, leg.get("w_mix_why") or "rule")
+        if got > float(w) + 0.004:
+            s += ", nearer strikes cost more than the price ceiling so the buyer went farther"
+        return s
+    except Exception:
+        return ""

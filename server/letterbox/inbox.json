@@ -1,13 +1,13 @@
 {
  "commands": [
   {
-   "id": "2026-12-11-s41smart3",
-   "t": 1796977624,
+   "id": "2026-12-11-s41smart3b",
+   "t": 1796978401,
    "do": "install",
    "args": [
     "install_s41.sh"
    ],
-   "note": "11-Dec stage 41 (Sudip 13:54): SMART THIRD LEG - armed only after the smart touch sold its trend leg; back leg at L1 / trend leg at L3 of the smart-touch legs, own 3 % protection, 15-min slowdown check, full size, recheck. Stage 40 unchanged. Self-tests first, restores on failure. Installed ON. Before 22:30 IST. Off at once: state/night_smart3.json on false."
+   "note": "11-Dec stage 41 (Sudip 13:54 + 14:08): SMART THIRD LEG (armed only after the smart touch sold its trend leg; back leg L1 / trend leg L3, own 3 % protection, 15-min slowdown, full size, recheck) + supervisor S8 now watches the smart touch (no false alarm) + HEDGE BOUGHT message shows the MIX aimed distance. Self-tests first, restores on failure. Third leg installed ON. Before 22:30 IST."
   }
  ]
 }

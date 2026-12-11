@@ -22,7 +22,16 @@ sys.path.insert(0, HOME)
 import nightlogic as NL
 import nightv7 as NV7   # v7: split + shift entry (2-Dec-2026)
 import nighttouch as NT  # 5-Dec-2026: touch strangle
+
 from nightlogic import Night, find, fee, is_full, next_expiry_ts, indicators, IST, MIN_BID
+
+
+def _mix_note(leg, strike, spot):          # 11-Dec-2026: stage 39 MIX aim in the HEDGE BOUGHT message
+    try:
+        import wingmix
+        return wingmix.explain(leg, strike, spot)
+    except Exception:
+        return ""
 
 SID = "nlive"
 CFG_F = os.path.join(HOME, "state", "night_live_cfg.json")
@@ -422,8 +431,8 @@ class LiveNight(Night):
                             cost += a * f * C + fe
                             self.row(now, "BUY", leg, a, fe, 0.0, "hedge: far option for %s" % s["sym"])
                             self.notify("%s HEDGE BOUGHT %s %d contracts @ %.1f" % (self.lab, o["sym"], f, a),
-                                        "far option for %s (sold @ %.1f); strike %.0f is %.1f %% of BTC beyond the sold strike" % (
-                                            s["sym"], s["entry"], o["strike"], abs(o["strike"] - s["strike"]) / spot * 100))
+                                        "far option for %s (sold @ %.1f); strike %.0f is %.1f %% of BTC beyond the sold strike%s" % (
+                                            s["sym"], s["entry"], o["strike"], abs(o["strike"] - s["strike"]) / spot * 100, _mix_note(s, o["strike"], spot)))
                         if left <= 0:
                             break
                         if how == "take" and i < len(steps) - 1:

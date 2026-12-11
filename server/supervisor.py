@@ -12,7 +12,8 @@ Checks (IST):
  S5 23:40     the 23:30 decision ran for tonight (sold, or a reason: paused/disarmed/halted/brake/no-trade)
  S6 02:40     opposite leg hedge-first finished (sold, or the rest given up at 02:30)
  S7 02:40     v7 split finished (all sold, or stopped with a reason)
- S8 night     touch strangle armed within 5 min after BTC touched a sold strike (with >= 2 h to expiry)
+ S8 night     touch rule armed within 5 min after BTC touched a sold strike (with >= 2 h to expiry): smart touch (night_smart.json)
+              or the old touch strangle (night_touch.json), whichever is on; neither on -> no check (11-Dec-2026)
  S9 night     a resting buy-back order on Delta for every open sold option (10 min after its sale)
  S10 02:40    no no-profit pair left open after 02:35 (or after its strike was touched)
  S11 always   no new sale while a brake block or a halt is on
@@ -207,13 +208,21 @@ def run_checks(E, st):
         except Exception:
             spot = None
     T = S.get("touch") or {}
-    if spot and S.get("exp") and ts < float(S["exp"]) - 7200 and not (T.get("night") == S.get("night") and T.get("trig")):
+    SMT = S.get("smart") or {}
+    def _sw(f, k="on"):
+        try:
+            return bool(json.load(open(os.path.join(H, "state", f))).get(k))
+        except Exception:
+            return False
+    old_on, smart_on = _sw("night_touch.json"), _sw("night_smart.json")      # 11-Dec-2026: watch whichever touch rule is on
+    armed = (old_on and T.get("night") == S.get("night") and T.get("trig")) or (smart_on and SMT.get("night") == S.get("night") and SMT.get("side"))
+    if spot and S.get("exp") and (old_on or smart_on) and ts < float(S["exp"]) - 7200 and not armed:
         for l in so:
             if l.get("kind") in ("main", "extra") and ((l["side"] == "CE" and spot >= l["strike"]) or (l["side"] == "PE" and spot <= l["strike"])):
                 k = "S8-%d" % l["id"]
                 st.setdefault("touch_seen", {}).setdefault(k, ts)
                 if ts - st["touch_seen"][k] > 300:
-                    P[k] = "BTC %.0f touched the sold strike %s more than 5 min ago but the touch strangle is not armed" % (spot, l["sym"])
+                    P[k] = "BTC %.0f touched the sold strike %s more than 5 min ago but the %s is not armed" % (spot, l["sym"], "smart touch" if smart_on else "touch strangle")
     # S9 resting buy-back on Delta
     if so:
         try:

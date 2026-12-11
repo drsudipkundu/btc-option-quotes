@@ -75,11 +75,21 @@ P, _ = run(Fake(T(23, 45), dict(good, night="2026-12-05", legs=[]), orders=[], p
 S67 = dict(good, oppf=dict(night="2026-12-06", done=False, sold=0.0, Q=0.025), v7=dict(night="2026-12-06", dead=False, sold=0.05, Q=0.1))
 P, _ = run(Fake(T(2, 45, 7), S67, orders=tp)); check("S6-oppf" in P and "S7-v7" in P, "opposite / v7 not finished reported")
 P, _ = run(Fake(T(2, 45, 7), dict(S67, oppf=dict(night="2026-12-06", done=True), v7=dict(night="2026-12-06", dead=True, sold=0.05, Q=0.1)), orders=tp)); check("S6-oppf" not in P and "S7-v7" not in P, "finished: fine")
-# S8 touch without strangle after 5 min
+# S8 touch without strangle after 5 min (old touch strangle switched on for these checks)
+json.dump(dict(on=True), open(os.path.join(TMP, "state", "night_touch.json"), "w"))
 st = {}
 P, st = run(Fake(T(3, 0, 7), good, orders=tp, spot=63100), st); check("S8-1" not in P, "touch just seen: wait 5 min")
 P, st = run(Fake(T(3, 6, 7), good, orders=tp, spot=63100), st); check("S8-1" in P, "touch, no strangle after 5 min: reported")
 P, _ = run(Fake(T(3, 6, 7), dict(good, touch=dict(night="2026-12-06", trig={"sym": "x"})), orders=tp, spot=63100)); check("S8-1" not in P, "strangle armed: fine")
+# 11-Dec-2026: smart touch on, old off -> S8 watches the smart touch; neither on -> no S8
+json.dump(dict(on=False), open(os.path.join(TMP, "state", "night_touch.json"), "w"))
+json.dump(dict(on=True), open(os.path.join(TMP, "state", "night_smart.json"), "w"))
+P, st2 = run(Fake(T(3, 0, 7), good, orders=tp, spot=63100)); P, st2 = run(Fake(T(3, 6, 7), good, orders=tp, spot=63100), st2)
+check("S8-1" in P and "smart touch" in P["S8-1"], "smart touch on, not armed after 5 min: reported as smart touch")
+P, _ = run(Fake(T(3, 6, 7), dict(good, smart=dict(night="2026-12-06", side="CE")), orders=tp, spot=63100), st2); check("S8-1" not in P, "smart touch armed: fine")
+json.dump(dict(on=False), open(os.path.join(TMP, "state", "night_smart.json"), "w"))
+P, st3 = run(Fake(T(3, 0, 7), good, orders=tp, spot=63100)); P, st3 = run(Fake(T(3, 6, 7), good, orders=tp, spot=63100), st3)
+check("S8-1" not in P, "no touch rule on: no S8 alarm")
 # S9 no resting buy-back
 P, _ = run(Fake(T(1, 0, 7), good, orders=[])); check("S9-1" in P, "missing resting buy-back reported")
 # S10 no-profit pair still open after 02:35
