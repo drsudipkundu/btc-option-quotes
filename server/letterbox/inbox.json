@@ -1,19 +1,13 @@
 {
  "commands": [
   {
-   "id": "2026-12-11-check1211",
-   "t": 1796997137,
+   "id": "2026-12-11-s45size",
+   "t": 1797001672,
    "do": "install",
    "args": [
-    "install_check1211.sh"
+    "install_s45.sh"
    ],
-   "note": "11-Dec READ-ONLY full check (Sudip 19:21): every server file vs GitHub, all switches, services, all self-tests. Changes nothing."
-  },
-  {
-   "id": "2026-12-11-status1930",
-   "t": 1796997137,
-   "do": "status",
-   "args": []
+   "note": "11-Dec stage 45 (Sudip 20:37): sizing settings only - worst open loss 5,137 per 0.01 (x1.25), every Rs 12,500 profit adds full Rs 12,500 to accepted drawdown (start 25,000). Base stays 0.05 tonight. Before 22:30."
   }
  ]
 }
