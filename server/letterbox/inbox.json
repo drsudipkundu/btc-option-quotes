@@ -1,13 +1,13 @@
 {
  "commands": [
   {
-   "id": "2026-12-11-s45size",
-   "t": 1797001672,
+   "id": "2026-12-12-testdiag",
+   "t": 1797087177,
    "do": "install",
    "args": [
-    "install_s45.sh"
+    "install_testdiag.sh"
    ],
-   "note": "11-Dec stage 45 (Sudip 20:37): sizing settings only - worst open loss 5,137 per 0.01 (x1.25), every Rs 12,500 profit adds full Rs 12,500 to accepted drawdown (start 25,000). Base stays 0.05 tonight. Before 22:30."
+   "note": "12-Dec READ-ONLY: runs the 10 old self-tests that failed on 11-Dec and prints why. Changes nothing."
   }
  ]
 }
