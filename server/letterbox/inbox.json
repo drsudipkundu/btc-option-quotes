@@ -1,13 +1,13 @@
 {
  "commands": [
   {
-   "id": "2026-12-12-testdiag",
-   "t": 1797087177,
+   "id": "2026-12-12-testdiag2",
+   "t": 1797087647,
    "do": "install",
    "args": [
-    "install_testdiag.sh"
+    "install_testdiag2.sh"
    ],
-   "note": "12-Dec READ-ONLY: runs the 10 old self-tests that failed on 11-Dec and prints why. Changes nothing."
+   "note": "12-Dec READ-ONLY part 2: shorter output for 5 old tests + put-hedge detail. Changes nothing."
   }
  ]
 }
