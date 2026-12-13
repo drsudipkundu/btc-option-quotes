@@ -1,13 +1,13 @@
 {
  "commands": [
   {
-   "id": "2026-12-13-retire",
-   "t": 1797150360,
+   "id": "2026-12-13-s49speed",
+   "t": 1797154087,
    "do": "install",
    "args": [
-    "install_retire.sh"
+    "install_s49.sh"
    ],
-   "note": "13-Dec (Sudip 'Proceed all'): move 9 out-of-date self-tests to a retired folder. No bot file, setting or service changes."
+   "note": "13-Dec stage 49 (Sudip 14:54): tail option SPEED trigger - also bought when a sold 23:30 strike is reached within 6 h of the sale. nighttail.py only (+spd_h 6). Self-tests first, restores on failure. Before 22:30."
   }
  ]
 }

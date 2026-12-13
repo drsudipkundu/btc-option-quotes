@@ -12,19 +12,21 @@ Quantity (mathematical): the loss already locked on that side = for every open s
   Also capped by the free money (x 0.9), the size limits and the night cap. Held to expiry (the normal 17:20 exit closes it).
 Backtest (agreed engine, stage 42 base, Rs/0.01): history 6,241 -> 6,200/yr (13 buys in 6.8 yrs), open loss -2,208 -> -2,311;
 synthetic: real-like worst path -340 -> +1,943/yr, crash 5,639 -> 8,159 and drawdown 10,022 -> 6,484, bull -77 -> +304.
-Switch: state/night_tail.json {"on": true, "cap": 0.5, "min_left_s": 3600, "trig_a": true, "trig_b": true}. "on": false = off at once.
+Switch: state/night_tail.json {"on": true, "cap": 0.5, "min_left_s": 3600, "trig_a": true, "trig_b": true, "spd_h": 6}.
+  S) STAGE 49 (13-Dec-2026): SPEED trigger - a sold 23:30 strike (main or opposite) is reached within spd_h hours of the sale
+     (0 = off). Catches a fast run early, while the option is cheaper (backtest: return 216 -> 228 %, synthetic better in all regimes). "on": false = off at once.
 STAGE 44 (11-Dec-2026, Sudip 19:12 "Built"): PROFIT LOCK + TRAIL on the bought option - once its bid reaches lock (2) x its price,
   the bot keeps the higher of its price and (best bid x (1 - trail 0.3)) and sells it when the bid falls to that floor.
   Optional NIGHT EXIT ("exit_all": "lock" or "trail", default "off"): when the option has locked (or its trail sold) and the whole
   night's running P&L (all legs at market) is above 0, everything is closed. Backtest: history 6,200 -> 6,236/yr with lock+trail;
   night exit at lock 6,444 (3 nights) but slightly worse in most synthetic markets -> installed OFF.
 """
-import os, json, math, time as _t
+import os, json, math, time as _t, datetime as _dt
 
 HOME = os.environ.get("BOT_HOME", os.path.expanduser("~/deltabot"))
 CFG_F = os.path.join(HOME, "state", "night_tail.json")
 C = 0.001
-DEF = dict(on=False, cap=0.5, min_left_s=3600, trig_a=True, trig_b=True, money_safety=0.9, lock=2.0, trail=0.3, exit_all="off")
+DEF = dict(on=False, cap=0.5, min_left_s=3600, trig_a=True, trig_b=True, spd_h=0, money_safety=0.9, lock=2.0, trail=0.3, exit_all="off")
 
 
 def tcfg():
@@ -112,6 +114,22 @@ def tick(self, now, spot, ch, ind, guard=None, is_full=None):
             if kf is not None and ((spot >= kf) if sd == "CE" else (spot <= kf)):
                 side, why = sd, "BTC %.0f passed the last protection %.0f" % (spot, kf)
                 break
+    if side is None and float(cfg.get("spd_h") or 0) > 0:      # 13-Dec-2026 stage 49: SPEED trigger
+        main = [l for l in tonight if l.get("dir") == "S" and not l.get("closed") and l.get("kind") in ("main", "extra")]
+        if main:
+            try:
+                t0 = min(_dt.datetime.fromisoformat(str(l["t"])) for l in main)
+                hrs = (now - t0).total_seconds() / 3600.0
+            except Exception:
+                hrs = 1e9
+            if hrs <= float(cfg["spd_h"]):
+                for sd in ("CE", "PE"):
+                    ks = [float(l["strike"]) for l in main if l["side"] == sd]
+                    if ks:
+                        k = min(ks) if sd == "CE" else max(ks)
+                        if (spot >= k) if sd == "CE" else (spot <= k):
+                            side, why = sd, "fast run: BTC %.0f reached the sold strike %.0f %.1f h after the sale" % (spot, k, hrs)
+                            break
     if side is None:
         return False
     T["done"] = True; T["side"] = side; T["why"] = why; T["t"] = now.isoformat()
