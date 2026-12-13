@@ -1,13 +1,13 @@
 {
  "commands": [
   {
-   "id": "2026-12-13-maintchk",
-   "t": 1797146246,
+   "id": "2026-12-13-asdump",
+   "t": 1797146885,
    "do": "install",
    "args": [
-    "install_maintchk.sh"
+    "install_asdump.sh"
    ],
-   "note": "13-Dec READ-ONLY: did the maintenance watcher run and send its Telegram message? Changes nothing."
+   "note": "13-Dec READ-ONLY: shows the limit lines of autosize.py (for stage 47) + sends one TEST Telegram line from the maintenance watcher. Changes nothing."
   }
  ]
 }
