@@ -1,13 +1,13 @@
 {
  "commands": [
   {
-   "id": "2026-12-13-s49b",
-   "t": 1797155300,
+   "id": "2026-12-13-s49b-again",
+   "t": 1797160859,
    "do": "install",
    "args": [
     "install_s49b.sh"
    ],
-   "note": "13-Dec stage 49b (Sudip 15:17): tail option speed trigger DYNAMIC - bought when a sold 23:30 strike is reached having moved >= 1.5x its normal move (replaces fixed 6 h). nighttail.py only. Self-tests first, restores on failure."
+   "note": "13-Dec stage 49b RESENT (Sudip 16:50): tail option speed trigger DYNAMIC - bought when a sold 23:30 strike is reached having moved >= 1.5x its normal move (replaces fixed 6 h). nighttail.py only. Self-tests first, restores on failure. Before 22:30."
   }
  ]
 }
