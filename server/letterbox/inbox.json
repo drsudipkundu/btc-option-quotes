@@ -1,13 +1,13 @@
 {
  "commands": [
   {
-   "id": "2026-12-13-s47b",
-   "t": 1797148174,
+   "id": "2026-12-13-asdump2",
+   "t": 1797149265,
    "do": "install",
    "args": [
-    "install_s47b.sh"
+    "install_asdump2.sh"
    ],
-   "note": "13-Dec stage 47b (Sudip 13:19): limits for the full rules - sold/night 24x base, bought/night 26x, open 50x, order 6x. autosize.py only, from 23:22. Restores on failure."
+   "note": "13-Dec READ-ONLY: shows where the account ceiling's money-per-0.01 comes from (for the new 28,550 rule). Changes nothing."
   }
  ]
 }
