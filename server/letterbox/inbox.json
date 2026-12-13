@@ -1,13 +1,13 @@
 {
  "commands": [
   {
-   "id": "2026-12-13-s47limits",
-   "t": 1797147191,
+   "id": "2026-12-13-s47b",
+   "t": 1797148174,
    "do": "install",
    "args": [
-    "install_s47limits.sh"
+    "install_s47b.sh"
    ],
-   "note": "13-Dec stage 47 (Sudip 'a'): limits for the full stack - order 6x base, open 40x base, sold/night 18x base (replaces the 30% balance rule), bought 24x base. autosize.py only, from the 23:22 run. Restores on failure. Before 22:30."
+   "note": "13-Dec stage 47b (Sudip 13:19): limits for the full rules - sold/night 24x base, bought/night 26x, open 50x, order 6x. autosize.py only, from 23:22. Restores on failure."
   }
  ]
 }
