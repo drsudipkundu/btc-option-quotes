@@ -83,6 +83,15 @@ def tg_send(text):
 
 def tg_commands(st):
     """Texts Sudip sent to the bot since the last check (only from his own chat). Returns a list of lower-case strings."""
+    try:                                          # 7-Dec-2026: tgfast.py listens; take its queue (fresh items only)
+        if time.time() - os.path.getmtime(os.path.join(H, "state", "tgfast_alive")) < 90:
+            q = os.path.join(H, "state", "tg_queue.jsonl")
+            if not os.path.exists(q):
+                return []
+            os.replace(q, q + ".take")
+            return [x["text"] for x in (json.loads(y) for y in open(q + ".take") if y.strip()) if time.time() - x["t"] < 150]
+    except Exception:
+        pass
     tok, chat = tg_cfg()
     if not tok:
         return []
@@ -123,7 +132,9 @@ def ctl_state():
 
 
 HELP = ("Commands: /status = night account now | /result = last night and total | /pause = no new night sales | "
-        "/resume = allow sales again | ack = pause repeated alerts 30 min | /help")
+        "/resume = allow sales again | ack = pause repeated alerts 30 min | /hedge = hedge now, /hedge on, /hedge off | "
+        "/base = base and automatic size | /log = last trades | /services = are the bots running | /clearhalt | "
+        "/killv7 = KILL SWITCH: stop sales and buy back everything at once (no confirm) | /exit = buy back everything now (asks to confirm) | /install | /orders | /fills | /quote SYMBOL | /chain c or p | /help")
 
 
 def handle(cmds, st, now, line, why, pos):
@@ -137,6 +148,12 @@ def handle(cmds, st, now, line, why, pos):
             tg_send("STATUS\n%s\n%s\nSales are: %s (base %s)\n%s" % (line, "; ".join(why) or "no warnings",
                     ctl_state(), (json.load(open(os.path.join(H, "state", "night_live_cfg.json"))).get("base") if os.path.exists(os.path.join(H, "state", "night_live_cfg.json")) else "?"),
                     "Positions: " + (" | ".join(ps) if ps else "none")))
+        elif c.split() and c.split()[0] == "/killv7":   # fallback when tgfast is not running
+            try:
+                import tgfast
+                tgfast.kill(tg_send)
+            except Exception as ex:
+                tg_send("KILLV7 failed (%s) - send /exit then /exit yes" % type(ex).__name__)
         elif c == "/result":
             tg_send(result_text())
         elif c == "/pause":
@@ -153,6 +170,12 @@ def handle(cmds, st, now, line, why, pos):
                 tg_send("RESUMED: night sales allowed again.")
             except Exception as e:
                 tg_send("Could not resume (%s)." % type(e).__name__)
+        elif c.split()[0] in __import__("letterbox").TG_CMDS:
+            try:
+                import letterbox as LB
+                tg_send(LB.telegram(c, st)[:3800])
+            except Exception as e:
+                tg_send("Command failed (%s)." % type(e).__name__)
         elif c in ("/help", "/start"):
             tg_send(HELP)
 

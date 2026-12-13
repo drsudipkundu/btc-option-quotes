@@ -1,13 +1,13 @@
 {
  "commands": [
   {
-   "id": "2026-12-13-s48ceil",
-   "t": 1797149537,
+   "id": "2026-12-13-retire",
+   "t": 1797150360,
    "do": "install",
    "args": [
-    "install_s48ceil.sh"
+    "install_retire.sh"
    ],
-   "note": "13-Dec stage 48 (Sudip 13:37): account ceiling = margin of full strategy + death-spiral drawdown, about Rs 28,550 per 0.01 BTC at BTC 48,200 (was old v4 Rs 33,700). Loss rule unchanged; base stays 0.04. autosize.py only, restores on failure."
+   "note": "13-Dec (Sudip 'Proceed all'): move 9 out-of-date self-tests to a retired folder. No bot file, setting or service changes."
   }
  ]
 }

@@ -107,7 +107,7 @@ def tonight_text():
     c = _j("state/night_live_cfg.json")
     now = int(time.time())
     out = ["TONIGHT (preview, the bot decides at 23:30)",
-           "Base: small %.2f BTC (first sale), big %s BTC (after every far option is bought within 1 h); flags mode %s"
+           "Base: small %.2f BTC (first sale), big %s BTC (after every far option is bought by 02:30 IST); flags mode %s"
            % (float(c.get("base", 0)), ("%.2f" % float(c["base_big"])) if c.get("base_big") else "set at 23:22", str(c.get("flagmode", "off")).upper())]
     try:
         d1 = _get("/v2/history/candles", {"resolution": "1d", "symbol": "BTCUSD", "start": now - 80 * 86400, "end": now})

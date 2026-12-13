@@ -36,6 +36,7 @@ SETTINGS = dict(
     ins_cost_frac=0.005,                # insurance premium allowance, of notional sold
     margin_stress_frac=0.05,            # margin Delta may block in a crash, of notional (known rule 0.25-0.5 %; 10x room)
     time_value_frac=0.005,              # option time value at the guard trigger, of notional
+    safe_floor_ref_btc=0.0,             # 17-Nov-2026: BTC price at which safe_floor_inr was derived; > 0 = the floor moves with BTC
     safe_floor_inr=30000.0,             # 14-Nov-2026 Sudip: Rs 30,000 per 0.01 BTC base (was 45,000 on 10-Nov). History worst night 2020-26 needs ~26,400 (open loss 16,700 + margin 9,700); a 20 % gap with a late guard needs ~45,000
     moved_hv=0.28347, k_sig=0.088192, normal_dist=0.025,  # v4 strike distance: moved night 1.4 x daily sigma, else 2.5 %
 )
@@ -105,6 +106,13 @@ def compute40(equity, price, held, tied, entry, S, ladder_on=True):
     return dict(need=need, loss001=loss001, free=free, raw=raw, size=size, left=left)
 
 
+def live_cfg():
+    try:
+        return json.load(open(os.path.join(HOME, "state", "night_live_cfg.json")))
+    except Exception:
+        return {}
+
+
 def safe_balance(price, ind, S):
     """USD to keep free per 0.01 BTC base (v4 at its max 3 x) so tonight's sale survives any crash with the guard working.
     cap = loss between the sold strike and the insurance strike (fixed once the guard fires) + insurance cost + stress margin."""
@@ -112,13 +120,21 @@ def safe_balance(price, ind, S):
     moved = hv14 > S["moved_hv"]
     dist = hv14 * S["k_sig"] if moved else S["normal_dist"]
     trig = S["cg_mult"] * atr / price
-    n = S["v4_max_mult"] * 0.01 * price                       # notional sold per 0.01 base at 3 x
+    lc = live_cfg()
+    units = (5.5 if str(lc.get("flagmode", "off")).lower() in ("f", "h") else 4.0) if lc.get("rule") == "v5asl" else S["v4_max_mult"]      # biggest night of the live rule
+    wing = float(lc.get("wing") or 0)
+    n = units * 0.01 * price                                  # notional sold per 0.01 base on the biggest night
     before = n * (max(0.0, trig - dist) + S["time_value_frac"])
-    cap = n * max(0.0, (1 - dist) - (1 - S["ins_beyond"]) * (1 - trig))
+    cap_g = n * max(0.0, (1 - dist) - (1 - S["ins_beyond"]) * (1 - trig))   # crash-guard loss (no far option)
+    cap = max(n * wing, cap_g) if wing > 0 else cap_g        # 19-Nov-2026: safer of hedged / unhedged (put hedge often not listed)
     ins, mar = n * S["ins_cost_frac"], n * S["margin_stress_frac"]
-    safe = max(cap + ins + mar, S.get("safe_floor_inr", 0.0) / S["usd_inr"])  # never below the Rs floor
+    floor = S.get("safe_floor_inr", 0.0) / S["usd_inr"]
+    if S.get("safe_floor_ref_btc", 0) > 0:
+        floor *= price / S["safe_floor_ref_btc"]              # the floor moves with BTC, both ways
+    safe = max(cap + ins + mar, floor)                        # never below the floor
+    safe_big = max(n * wing + ins + mar, floor) if wing > 0 else safe   # 20-Nov-2026: after every far option is bought
     return dict(moved=moved, dist=dist, trig=trig, notional=n, before=before, cap=cap, ins=ins, margin=mar,
-                safe=safe, hv14=hv14, atr=atr)
+                safe=safe, safe_big=safe_big, hv14=hv14, atr=atr, floor=floor, formula=cap + ins + mar, units=units, wing=wing)
 
 
 def tonight_ind():

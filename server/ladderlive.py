@@ -25,8 +25,8 @@ CFG_F = os.path.join(HOME, "state", "ladder_live_cfg.json")
 SYM = "BTCUSD"
 C = 0.001
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
-KEYS = ("ladder", "lv10", "lv11", "lv12")
-DEF = dict(armed=False, acct="ladder9", calls=True, max_order_btc=0.01, max_hold_btc=None, halt=None)
+KEYS = ("ladder", "lv10", "lv11", "lv12", "lv13", "lv15")
+DEF = dict(armed=False, acct="ladder9", calls=True, max_order_btc=0.01, max_hold_btc=None, halt=None, shared=False)
 log = logging.getLogger("ladderlive")
 
 def load_cfg():
@@ -34,7 +34,11 @@ def load_cfg():
         d = json.load(open(CFG_F))
     except Exception:
         d = {}
-    return {k: dict(DEF, **d.get(k, {})) for k in KEYS}
+    out = {k: dict(DEF, **d.get(k, {})) for k in KEYS}
+    for v in out.values():  # shared_patch: on a shared account the call leg is never on
+        if v.get("shared"):
+            v["calls"] = False
+    return out
 
 def save_cfg(c):
     os.makedirs(os.path.dirname(CFG_F), exist_ok=True)
@@ -146,6 +150,13 @@ def make_live_class(base_cls, key):
             if real != self.ladder.held():
                 self.halt("position mismatch: Delta %s %d contracts vs ladder %d" % (SYM, real, self.ladder.held()))
                 return False
+            try:  # shared_patch: tell the guard which BTCUSD contracts the ladder owns
+                json.dump({"acct": self.cfg["acct"], "key": self.live_key, SYM: real, "ts": time.time()},
+                          open(os.path.join(HOME, "state", "ladder_expected_%s.json" % self.cfg["acct"]), "w"))
+            except Exception:
+                pass
+            if self.cfg.get("shared"):
+                return True  # options belong to the night seller
             exp = self.calls.expected_positions() if self.cfg.get("calls") else {}
             for s in set(exp) | {k for k in pos if str(k).startswith("C-BTC")}:
                 if int(round(pos.get(s, 0))) != exp.get(s, 0):
@@ -159,6 +170,8 @@ def make_live_class(base_cls, key):
                 raise Halt("order %d contracts above the per-order limit %.3f BTC" % (c, self.cfg["max_order_btc"]))
             if side == "buy" and self.ladder.held() + c > self.max_hold_c():
                 return None
+            if side == "buy" and time.time() < getattr(self, "buy_pause_until", 0):
+                return None  # v15: buys paused after a rejected buy (funds)
             o = {"id": self.next_oid, "side": side, "price": price, "c": c, "tag": tag, "born": self.clock(), "filled": 0}
             o.update(extra)
             self.next_oid += 1
@@ -166,7 +179,21 @@ def make_live_class(base_cls, key):
                 r = self.cl.place(SYM, side, c, price, side == "sell", "L%s%d" % (self.live_key[:4], o["id"]), post_only=True)
             except Exception as e:
                 log.warning("%s place %s %d @ %.1f failed: %s", self.live_key, side, c, price, e)
+                if side == "buy":
+                    self.buy_pause_until = time.time() + 300
+                    if not getattr(self, "buy_paused", False):
+                        self.buy_paused = True
+                        try:
+                            self.n.send("LIVE %s BUYS PAUSED" % self.live_key, "Delta rejected a buy (%s). Buys wait 5 minutes then try again; sells are not blocked. One message only." % str(e)[:150])
+                        except Exception:
+                            pass
                 return None
+            if side == "buy" and getattr(self, "buy_paused", False):
+                self.buy_paused = False
+                try:
+                    self.n.send("LIVE %s BUYS RESUMED" % self.live_key, "Delta accepted a buy again.")
+                except Exception:
+                    pass
             o["xid"] = r["id"]
             if r["state"] in ("cancelled", "rejected"):  # post-only would have crossed
                 return None
@@ -292,6 +319,11 @@ def make_live_class(base_cls, key):
         # ---- one pass
         def live_step(self):
             self.cfg = load_cfg()[self.live_key]
+            try:  # per-strategy brake from the control page (2-Nov-2026)
+                import control as _ctl
+                self.ladder.brake = max(1, int(round(_ctl.brake_for(self.live_key) / C * self.ladder.scale)))
+            except Exception as _e:
+                log.error("%s brake read: %s", self.live_key, _e)
             now = time.time()
             if not self.cfg["armed"] or self.cfg.get("halt"):
                 if self.orders:
@@ -356,6 +388,12 @@ def run():
             c = cfg[k]
             if c["armed"] and k not in bots:
                 try:
+                    if not os.path.exists(os.path.join(HOME, "state", "live_%s_state.json" % k)):  # flatstart_patch
+                        _cl = client_for(c["acct"]); _pos = {x: v for x, v in _cl.positions().items() if int(round(v))}
+                        _bad = {x: v for x, v in _pos.items() if x == SYM or not c.get("shared")}
+                        _oo = [] if c.get("shared") else _cl.open_orders()
+                        if _bad or _oo:
+                            raise RuntimeError("account %s is not flat (positions %s, open orders %d) - first start refused, nothing cancelled" % (c["acct"], _bad, len(_oo)))
                     bots[k] = build(k, c, feed, noti)
                     bots[k].reconcile(force=True)
                     noti.send("LIVE %s armed" % k, "Ladder %s now trades with real money on Delta account %s." % (k, c["acct"]))
@@ -400,7 +438,12 @@ def main():
         return
     if "--arm" in a:
         acct = a[a.index("--acct") + 1] if "--acct" in a else load_cfg()[key]["acct"]
-        print(put(key, armed=True, acct=acct, halt=None))
+        c0 = load_cfg()
+        for k2, v2 in c0.items():
+            if k2 != key and v2["armed"] and v2["acct"] == acct:
+                raise SystemExit("REFUSED: %s is already armed on account %s" % (k2, acct))
+        sh = acct == "serverbot"
+        print(put(key, armed=True, acct=acct, halt=None, shared=sh, **({"calls": False} if sh else {})))
     elif "--disarm" in a:
         print(put(key, armed=False))
     elif "--clear-halt" in a:
@@ -412,7 +455,7 @@ def main():
     elif "--check" in a:
         from dotenv import load_dotenv
         load_dotenv(os.path.join(HOME, ".env"))
-        cl = client_for(load_cfg()[key]["acct"])
+        cl = client_for(a[a.index("--acct") + 1] if "--acct" in a else load_cfg()[key]["acct"])
         print("account:", cl.profile())
         print("balances:", cl.balance())
         print("positions:", cl.positions())
@@ -424,7 +467,9 @@ def main():
             return
         from dotenv import load_dotenv
         load_dotenv(os.path.join(HOME, ".env"))
-        cl = client_for(load_cfg()[key]["acct"])
+        if "--acct" not in a:
+            raise SystemExit("REFUSED: add --acct NAME (e.g. --acct serverbot) so the test order cannot go to the wrong account")
+        cl = client_for(a[a.index("--acct") + 1])
         t = cl.ticker(SYM)
         px = math.floor(t["bid"] * 0.95 / t["tick"]) * t["tick"]
         r = cl.place(SYM, "buy", 1, px, False, "Lselftest%d" % int(time.time()), post_only=True)
@@ -439,3 +484,7 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+# shared_patch applied 6-Nov-2026
+
+# bak_stacct_done
