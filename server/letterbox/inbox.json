@@ -1,13 +1,13 @@
 {
  "commands": [
   {
-   "id": "2026-12-13-inv3",
-   "t": 1797145252,
+   "id": "2026-12-13-maintchk",
+   "t": 1797146246,
    "do": "install",
    "args": [
-    "install_inv3.sh"
+    "install_maintchk.sh"
    ],
-   "note": "13-Dec READ-ONLY inventory part 3: daily loss limit users and the 30% sold-per-night rule. Changes nothing."
+   "note": "13-Dec READ-ONLY: did the maintenance watcher run and send its Telegram message? Changes nothing."
   }
  ]
 }
