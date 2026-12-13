@@ -1,13 +1,13 @@
 {
  "commands": [
   {
-   "id": "2026-12-13-s46maint",
-   "t": 1797143548,
+   "id": "2026-12-13-inv1",
+   "t": 1797144516,
    "do": "install",
    "args": [
-    "install_s46maint.sh"
+    "install_inv1.sh"
    ],
-   "note": "13-Dec stage 46 (Sudip 09:41): Delta maintenance watcher - tonight's sale is skipped automatically (window 14-Dec 01:00-02:00 inside the night), auto resume 02:30; read-only probe logs Delta's API through the window. Night seller not changed or restarted. Before 22:30."
+   "note": "13-Dec READ-ONLY inventory part 1: every limit/cap/ceiling/brake value on the server. Changes nothing."
   }
  ]
 }
