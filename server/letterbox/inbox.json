@@ -1,13 +1,13 @@
 {
  "commands": [
   {
-   "id": "2026-12-13-asdump",
-   "t": 1797146885,
+   "id": "2026-12-13-s47limits",
+   "t": 1797147191,
    "do": "install",
    "args": [
-    "install_asdump.sh"
+    "install_s47limits.sh"
    ],
-   "note": "13-Dec READ-ONLY: shows the limit lines of autosize.py (for stage 47) + sends one TEST Telegram line from the maintenance watcher. Changes nothing."
+   "note": "13-Dec stage 47 (Sudip 'a'): limits for the full stack - order 6x base, open 40x base, sold/night 18x base (replaces the 30% balance rule), bought 24x base. autosize.py only, from the 23:22 run. Restores on failure. Before 22:30."
   }
  ]
 }
