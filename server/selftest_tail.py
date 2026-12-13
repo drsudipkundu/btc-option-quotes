@@ -110,4 +110,16 @@ f = Fake(); TL.tick(f, at(4, 0), 41900, chain(41900), IND); check(len(f.opened) 
 json.dump(dict(on=True, trig_a=False, spd_h=0), open(TL.CFG_F, "w"))
 f = Fake(); TL.tick(f, at(3, 0), 52100, chain(52100), IND); check(not f.opened, "speed off (spd_h 0): nothing")
 json.dump(dict(on=True), open(TL.CFG_F, "w"))
+# ---- stage 49b: DYNAMIC speed trigger (spd_z)
+json.dump(dict(on=True, trig_a=False, spd_h=0, spd_z=1.5), open(TL.CFG_F, "w"))
+IND2 = dict(hv14=0.40)   # normal hourly move 0.40/sqrt(252)/sqrt(24) = 0.51 %
+f = Fake(); f.S["sale_spot"] = 50500.0; f.S["sale_spot_n"] = "2026-12-10"
+TL.tick(f, at(3, 0), 52100, chain(52100), IND2)   # strike 52,000 is 2.97 % from 50,500 in 3.5 h: normal 0.96 % -> 3.1 x
+check(len(f.opened) == 1 and "x its normal move" in f.S["tail"]["why"], "dynamic: 3 x faster than normal -> CALL bought (%s)" % f.S["tail"].get("why"))
+f = Fake(); f.S["sale_spot"] = 50500.0; f.S["sale_spot_n"] = "2026-12-10"
+TL.tick(f, at(3, 0), 52100, chain(52100), dict(hv14=1.5))   # wild market: normal 3.6 % in 3.5 h -> 0.8 x
+check(not f.opened, "dynamic: wild market, move only 0.8 x normal -> nothing")
+f = Fake(); f.S["sale_spot"] = 50500.0; f.S["sale_spot_n"] = "2026-12-09"
+TL.tick(f, at(3, 0), 52100, chain(52100), IND2); check(not f.opened, "dynamic: sale price of another night -> nothing (no guess)")
+json.dump(dict(on=True), open(TL.CFG_F, "w"))
 print("ALL %d TAIL BUY CHECKS PASSED" % ok)

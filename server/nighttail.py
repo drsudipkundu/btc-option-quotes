@@ -13,7 +13,10 @@ Quantity (mathematical): the loss already locked on that side = for every open s
 Backtest (agreed engine, stage 42 base, Rs/0.01): history 6,241 -> 6,200/yr (13 buys in 6.8 yrs), open loss -2,208 -> -2,311;
 synthetic: real-like worst path -340 -> +1,943/yr, crash 5,639 -> 8,159 and drawdown 10,022 -> 6,484, bull -77 -> +304.
 Switch: state/night_tail.json {"on": true, "cap": 0.5, "min_left_s": 3600, "trig_a": true, "trig_b": true, "spd_h": 6}.
-  S) STAGE 49 (13-Dec-2026): SPEED trigger - a sold 23:30 strike (main or opposite) is reached within spd_h hours of the sale
+  S) STAGE 49/49b (13-Dec-2026): SPEED trigger. 49b DYNAMIC (Sudip 15:17 "Go for dynamic"): "spd_z": 1.5 = buy when BTC reaches a sold
+     23:30 strike having moved >= 1.5 x its normal move for the time since the sale (normal = HV14/sqrt(252)/sqrt(24) x sqrt(hours));
+     "spd_h": fixed-hours version (stage 49). Either can be on; 0 = off.
+  S0) STAGE 49 (13-Dec-2026): SPEED trigger - a sold 23:30 strike (main or opposite) is reached within spd_h hours of the sale
      (0 = off). Catches a fast run early, while the option is cheaper (backtest: return 216 -> 228 %, synthetic better in all regimes). "on": false = off at once.
 STAGE 44 (11-Dec-2026, Sudip 19:12 "Built"): PROFIT LOCK + TRAIL on the bought option - once its bid reaches lock (2) x its price,
   the bot keeps the higher of its price and (best bid x (1 - trail 0.3)) and sells it when the bid falls to that floor.
@@ -26,7 +29,7 @@ import os, json, math, time as _t, datetime as _dt
 HOME = os.environ.get("BOT_HOME", os.path.expanduser("~/deltabot"))
 CFG_F = os.path.join(HOME, "state", "night_tail.json")
 C = 0.001
-DEF = dict(on=False, cap=0.5, min_left_s=3600, trig_a=True, trig_b=True, spd_h=0, money_safety=0.9, lock=2.0, trail=0.3, exit_all="off")
+DEF = dict(on=False, cap=0.5, min_left_s=3600, trig_a=True, trig_b=True, spd_h=0, spd_z=0, money_safety=0.9, lock=2.0, trail=0.3, exit_all="off")
 
 
 def tcfg():
@@ -114,7 +117,8 @@ def tick(self, now, spot, ch, ind, guard=None, is_full=None):
             if kf is not None and ((spot >= kf) if sd == "CE" else (spot <= kf)):
                 side, why = sd, "BTC %.0f passed the last protection %.0f" % (spot, kf)
                 break
-    if side is None and float(cfg.get("spd_h") or 0) > 0:      # 13-Dec-2026 stage 49: SPEED trigger
+    spd_h, spd_z = float(cfg.get("spd_h") or 0), float(cfg.get("spd_z") or 0)
+    if side is None and (spd_h > 0 or spd_z > 0):      # 13-Dec-2026 stage 49/49b: SPEED trigger (fixed hours or DYNAMIC)
         main = [l for l in tonight if l.get("dir") == "S" and not l.get("closed") and l.get("kind") in ("main", "extra")]
         if main:
             try:
@@ -122,14 +126,24 @@ def tick(self, now, spot, ch, ind, guard=None, is_full=None):
                 hrs = (now - t0).total_seconds() / 3600.0
             except Exception:
                 hrs = 1e9
-            if hrs <= float(cfg["spd_h"]):
-                for sd in ("CE", "PE"):
-                    ks = [float(l["strike"]) for l in main if l["side"] == sd]
-                    if ks:
-                        k = min(ks) if sd == "CE" else max(ks)
-                        if (spot >= k) if sd == "CE" else (spot <= k):
-                            side, why = sd, "fast run: BTC %.0f reached the sold strike %.0f %.1f h after the sale" % (spot, k, hrs)
-                            break
+            s0 = float(S.get("sale_spot") or 0) if S.get("sale_spot_n") == nt else 0.0
+            hv = float(ind.get("hv14") or 0)
+            for sd in ("CE", "PE"):
+                ks = [float(l["strike"]) for l in main if l["side"] == sd]
+                if not ks:
+                    continue
+                k = min(ks) if sd == "CE" else max(ks)
+                if not ((spot >= k) if sd == "CE" else (spot <= k)):
+                    continue
+                if spd_h > 0 and hrs <= spd_h:
+                    side, why = sd, "fast run: BTC %.0f reached the sold strike %.0f %.1f h after the sale" % (spot, k, hrs)
+                    break
+                if spd_z > 0 and s0 > 0 and hv > 0 and hrs < 1e8:
+                    normal = hv / math.sqrt(252.0) / math.sqrt(24.0) * math.sqrt(max(hrs, 0.25))
+                    z = abs(k / s0 - 1.0) / normal
+                    if z >= spd_z:
+                        side, why = sd, "fast run: BTC %.0f reached the sold strike %.0f in %.1f h = %.1f x its normal move (rule %.1f x)" % (spot, k, hrs, z, spd_z)
+                        break
     if side is None:
         return False
     T["done"] = True; T["side"] = side; T["why"] = why; T["t"] = now.isoformat()
