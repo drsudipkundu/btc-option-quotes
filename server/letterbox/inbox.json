@@ -1,11 +1,13 @@
 {
  "commands": [
   {
-   "id": "2026-12-14-status-0905",
-   "t": 1797219334,
-   "do": "status",
-   "args": [],
-   "note": "Read-only status after Delta maintenance (09:00 reminder)."
+   "id": "2026-12-14-lazylog",
+   "t": 1797230072,
+   "do": "install",
+   "args": [
+    "install_lazylog.sh"
+   ],
+   "note": "14-Dec LAZYLOG (Sudip 13-Dec 18:19 'paper copy, park'): read-only paper logger for speed-triggered protection (z 1.0 per leg, strike touch fallback). Public prices + live trade log read only; no orders, no bot file changed, nothing restarted. New files + 1 cron line. Self-test first. Refuses 22:30-01:00 and while legs are open."
   }
  ]
 }
