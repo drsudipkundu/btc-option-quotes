@@ -1,13 +1,13 @@
 {
  "commands": [
   {
-   "id": "2026-12-14-lazylog",
-   "t": 1797230072,
+   "id": "2026-12-14-s50gate",
+   "t": 1797250279,
    "do": "install",
    "args": [
-    "install_lazylog.sh"
+    "install_s50.sh"
    ],
-   "note": "14-Dec LAZYLOG (Sudip 13-Dec 18:19 'paper copy, park'): read-only paper logger for speed-triggered protection (z 1.0 per leg, strike touch fallback). Public prices + live trade log read only; no orders, no bot file changed, nothing restarted. New files + 1 cron line. Self-test first. Refuses 22:30-01:00 and while legs are open."
+   "note": "14-Dec STAGE 50 (Sudip 17:35 ok): exit-instead-of-protect only on a FAST run (>=1.5x normal move) or when BTC is within 2% of the unprotected sold strike; otherwise keep retrying protection. Only exitcheap.py + switch. Real-Delta backtest MIX: 4,135->4,288/yr, losing nights 23->13, worst same. Self-tests first; restores on failure; refuses 22:30-01:00 / open legs."
   }
  ]
 }
