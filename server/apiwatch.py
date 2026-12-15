@@ -5,7 +5,7 @@ Every minute (cron) it does the same READ the watchman does (private positions +
 nightwatch.read_account) and keeps a 2-hour ok/fail history in state/apiwatch.json.
 Rule (night sell, SID nlive):
   between 22:30 and 23:28 IST, if the bot is "running", no night legs are open and Delta was NOT stable -
-  2 or more failed minutes in the last 30 minutes, or the latest read failed - the bot is set to "paused"
+  5 or more failed minutes in the last 30 minutes, or the latest 2 reads in a row failed - the bot is set to "paused"
   (the same switch as /pause), tonight's sale is skipped, Sudip is told on Telegram.
   It resumes by itself at 00:00 IST (after the sale time), ONLY if the pause was its own and the maintenance
   watcher is not holding its own pause. A /pause by Sudip is never undone. /resume overrides at any time.
@@ -19,7 +19,8 @@ IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
 ST_F = os.path.join(HOME, "state", "apiwatch.json")
 SID = "nlive"
 LOOK_S = 30 * 60
-MIN_FAILS = 2
+MIN_FAILS = 5            # failed minutes in the last 30 (Sudip 19:39: raise from 2); override in state/apiwatch_cfg.json {"min_fails": N}
+LAST_BAD = 2             # or the latest N reads in a row failed (still failing at sale time)
 KEEP_S = 2 * 3600
 
 
@@ -34,9 +35,10 @@ def unstable(hist, ts):
     """hist: [[ts, ok(0/1), why]]. True + text if Delta was not stable."""
     recent = [h for h in hist if ts - h[0] <= LOOK_S]
     fails = [h for h in recent if not h[1]]
-    last_bad = bool(hist) and not hist[-1][1]
-    if len(fails) >= MIN_FAILS or last_bad:
-        return True, "%d failed minutes in the last 30%s" % (len(fails), " (latest read also failed)" if last_bad else "")
+    mf = int(load(os.path.join(HOME, "state", "apiwatch_cfg.json"), {}).get("min_fails", MIN_FAILS))
+    last_bad = len(hist) >= LAST_BAD and all(not h[1] for h in hist[-LAST_BAD:])
+    if len(fails) >= mf or last_bad:
+        return True, "%d failed minutes in the last 30%s" % (len(fails), " (still failing now)" if last_bad else "")
     return False, "%d failed minutes in the last 30" % len(fails)
 
 

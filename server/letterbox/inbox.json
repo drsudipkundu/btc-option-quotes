@@ -7,7 +7,7 @@
    "args": [
     "install_apiwatch.sh"
    ],
-   "note": "15-Dec (Sudip 19:35): Delta API health gate. Every minute it reads Delta like the watchman. 22:30-23:28 IST: if 2+ failed minutes in the last 30 (or the latest read failed), no legs open and bot running -> tonight's sale SKIPPED (pause), auto resume 00:00. Never undoes your /pause or a maintenance pause. Only skips, never orders. New files + 1 cron line, no restart. Selftest 11/11."
+   "note": "15-Dec (Sudip 19:35/19:39): Delta API health gate. Every minute it reads Delta like the watchman. 22:30-23:28 IST: if 5+ failed minutes in the last 30, or the latest 2 reads in a row failed, no legs open and bot running -> tonight's sale SKIPPED (pause), auto resume 00:00. Never undoes your /pause or a maintenance pause. Only skips, never orders. New files + 1 cron line, no restart. Selftest 13/13."
   }
  ]
 }
