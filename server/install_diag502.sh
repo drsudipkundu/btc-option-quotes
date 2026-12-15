@@ -15,7 +15,7 @@ for i in $(seq 1 12); do
 done
 echo "== response headers of one call:"; curl -s -D - -o /dev/null -m 15 https://api.india.delta.exchange/v2/tickers/BTCUSD | egrep -i '^(HTTP|server|date|cf-ray|x-amz|via)' 
 echo "== private call (wallet balances) through the bot's own client:"
-./venv/bin/python - <<'PY' 2>&1 | tail -5
+timeout 60 ./venv/bin/python - <<'PY' 2>&1 | tail -5
 import time, json
 try:
     import nightlive as NL

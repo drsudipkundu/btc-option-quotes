@@ -1,13 +1,13 @@
 {
  "commands": [
   {
-   "id": "2026-12-15-apiwatch2",
-   "t": 1797344042,
+   "id": "2026-12-15-diag502b",
+   "t": 1797344541,
    "do": "install",
    "args": [
-    "install_apiwatch2.sh"
+    "install_diag502b.sh"
    ],
-   "note": "Fix: the 19:41 install got the OLD threshold (2 failed minutes) from a cached copy. This installs the agreed version: skip only if 5+ failed minutes in the last 30 or the latest 2 reads in a row failed. Same files, same cron line, selftest 13/13. No restart."
+   "note": "READ-ONLY diagnosis of today's Delta 500/502/503 errors (changes nothing, no restart): server IP, DNS, 12 timed tries of Delta's main and second address, private read via the bot client, clock/NTP, today's error history. Please send /install yes AFTER this message arrives."
   }
  ]
 }
