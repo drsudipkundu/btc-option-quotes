@@ -1,13 +1,13 @@
 {
  "commands": [
   {
-   "id": "2026-12-15-diag502b",
-   "t": 1797344541,
+   "id": "2026-12-15-netfix",
+   "t": 1797347156,
    "do": "install",
    "args": [
-    "install_diag502b.sh"
+    "install_netfix.sh"
    ],
-   "note": "READ-ONLY diagnosis of today's Delta 500/502/503 errors (changes nothing, no restart): server IP, DNS, 12 timed tries of Delta's main and second address, private read via the bot client, clock/NTP, today's error history. Please send /install yes AFTER this message arrives."
+   "note": "15-Dec (Sudip 20:35 'today'): retry before alarm - ALERT scripts only, night seller untouched. Watchdog: Delta tried 3 times in 15 s before alarm; clock alarm only if off twice on clean answers (diag proved our clock right). Supervisor: positions read retried 3 times, S2-read alarm only after 3 failed checks in a row. Restarts the watchdog only. Refuses if legs open or server files differ; puts old files back if a selftest fails. Selftests 7/7 + 31/31. Send /install yes AFTER this message."
   }
  ]
 }
