@@ -94,24 +94,45 @@ def check_resources(problems):
         problems.append(("load", False, "5-minute load average %.1f is high" % la))
 
 
+def _delta_once():
+    req = urllib.request.Request("https://api.india.delta.exchange/v2/tickers/BTCUSD", headers={"User-Agent": "watchdog"})
+    t0 = time.time()
+    with urllib.request.urlopen(req, timeout=15) as r:
+        body = json.loads(r.read().decode())
+        date_hdr = r.headers.get("Date")
+    return body, date_hdr, time.time() - t0
+
+
 def check_delta(problems):
-    try:
-        req = urllib.request.Request("https://api.india.delta.exchange/v2/tickers/BTCUSD",
-                                     headers={"User-Agent": "watchdog"})
-        t0 = time.time()
-        with urllib.request.urlopen(req, timeout=15) as r:
-            body = json.loads(r.read().decode())
-            date_hdr = r.headers.get("Date")
+    # 15-Dec-2026 (Sudip, after the 19:05 Delta outage): retry before alarm. A failed call is tried again after 5 s and 10 s;
+    # only 3 failures in a row count. The clock is judged only on a clean answer and must be off twice (Delta sends stale
+    # replies with old Date headers while it is struggling - our clock was proven right, NTP synced).
+    last = None
+    for i, wait in enumerate((0, 5, 10)):
+        time.sleep(wait)
+        try:
+            body, date_hdr, took = _delta_once()
+        except Exception as e:
+            last = e
+            continue
         if not body.get("success"):
-            problems.append(("delta_api", True, "Delta API answered but success=false"))
-        if time.time() - t0 > 10:
-            problems.append(("delta_slow", False, "Delta API is slow (%.1f s)" % (time.time() - t0)))
+            last = Exception("Delta API answered but success=false")
+            continue
+        if took > 10:
+            problems.append(("delta_slow", False, "Delta API is slow (%.1f s)" % took))
         if date_hdr:
             skew = abs(email.utils.parsedate_to_datetime(date_hdr).timestamp() - time.time())
             if skew > CLOCK_MAX_SEC:
-                problems.append(("clock", True, "server clock is off by %.0f s versus Delta" % skew))
-    except Exception as e:
-        problems.append(("delta_api", True, "cannot reach Delta India API: %s" % str(e)[:120]))
+                try:
+                    time.sleep(5)
+                    _, d2, _ = _delta_once()
+                    skew2 = abs(email.utils.parsedate_to_datetime(d2).timestamp() - time.time()) if d2 else 0
+                except Exception:
+                    skew2 = 0
+                if skew2 > CLOCK_MAX_SEC:
+                    problems.append(("clock", True, "server clock is off by %.0f s versus Delta (twice)" % min(skew, skew2)))
+        return
+    problems.append(("delta_api", True, "cannot reach Delta India API (3 tries in 15 s): %s" % str(last)[:120]))
 
 
 def check_sync(problems):

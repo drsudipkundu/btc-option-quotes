@@ -156,7 +156,16 @@ def run_checks(E, st):
         P["S1-frozen"] = "a position is open but the bot's per-minute margin log is %d min old (bot may be frozen)" % (E.margin_log_age() // 60)
     # S2 positions match (twice in a row)
     try:
-        real = E.positions()
+        real = None
+        for _w in (0, 3, 6):                       # 15-Dec-2026: retry before alarm (Delta 500/502/503 blips)
+            time.sleep(_w)
+            try:
+                real = E.positions(); break
+            except Exception as _e:
+                _err = _e
+        if real is None:
+            raise _err
+        st["rf"] = 0
         exp_ = expected(S)
         diffs = sorted((s, real.get(s, 0), exp_.get(s, 0)) for s in set(real) | set(exp_) if real.get(s, 0) != exp_.get(s, 0))
         if diffs:
@@ -167,7 +176,9 @@ def run_checks(E, st):
             st["mm"] = 0
     except Exception as e:
         real = None
-        P["S2-read"] = "could not read Delta positions: %s" % str(e)[:80]
+        st["rf"] = st.get("rf", 0) + 1             # 15-Dec-2026: alarm only after 3 failed checks in a row (with retries each)
+        if st["rf"] >= 3:
+            P["S2-read"] = "could not read Delta positions (%d checks in a row): %s" % (st["rf"], str(e)[:80])
     # S3 sizing after 23:20
     if 2325 <= hm <= 2335:
         lim_t = dt.datetime.fromtimestamp(E.limits_mtime(), IST)
