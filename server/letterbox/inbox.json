@@ -1,13 +1,13 @@
 {
  "commands": [
   {
-   "id": "2026-12-15-apiwatch",
-   "t": 1797343577,
+   "id": "2026-12-15-apiwatch2",
+   "t": 1797344042,
    "do": "install",
    "args": [
-    "install_apiwatch.sh"
+    "install_apiwatch2.sh"
    ],
-   "note": "15-Dec (Sudip 19:35/19:39): Delta API health gate. Every minute it reads Delta like the watchman. 22:30-23:28 IST: if 5+ failed minutes in the last 30, or the latest 2 reads in a row failed, no legs open and bot running -> tonight's sale SKIPPED (pause), auto resume 00:00. Never undoes your /pause or a maintenance pause. Only skips, never orders. New files + 1 cron line, no restart. Selftest 13/13."
+   "note": "Fix: the 19:41 install got the OLD threshold (2 failed minutes) from a cached copy. This installs the agreed version: skip only if 5+ failed minutes in the last 30 or the latest 2 reads in a row failed. Same files, same cron line, selftest 13/13. No restart."
   }
  ]
 }
