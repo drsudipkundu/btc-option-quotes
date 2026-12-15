@@ -1,13 +1,13 @@
 {
  "commands": [
   {
-   "id": "2026-12-15-s52",
-   "t": 1797311137,
+   "id": "2026-12-15-acceptloss",
+   "t": 1797317213,
    "do": "install",
    "args": [
-    "install_s52.sh"
+    "install_acceptloss.sh"
    ],
-   "note": "15-Dec STAGE 52 (Sudip 10:19 'stage 52 today'): step-in floor linked to market = nearest OTM strike whose mark <= 4% of the ATM option's mark (never farther than old floor). Calm -> sells nearer; storm -> stays out. Real Delta (on S51) 4,246->4,507/yr, return 349->371%, worst/open loss/capital same; rule 9 real better at every level; crash model -160..-285/yr, worst same. Needs S51. Only nightlogic.py + night_floor.json. Self-tests; restores on failure; refuses 22:30-01:00/open legs. Undo: night_floor.json on=false."
+   "note": "15-Dec (Sudip 12:15): Telegram /acceptloss to change the accepted loss of the automatic base (Rs 10k-60k, confirm with yes in 3 min); stress worst open loss per 0.01 5,137 -> 4,963 (stage-52 stress). No trading file, no restart. Restores on failure."
   }
  ]
 }
