@@ -1,13 +1,13 @@
 {
  "commands": [
   {
-   "id": "2026-12-15-diag502",
-   "t": 1797342250,
+   "id": "2026-12-15-apiwatch",
+   "t": 1797343577,
    "do": "install",
    "args": [
-    "install_diag502.sh"
+    "install_apiwatch.sh"
    ],
-   "note": "READ-ONLY diagnosis of the 19:05 Delta 502 errors (changes nothing): DNS, server IP, 12 timed tries of Delta endpoints, private call via the bot client, clock/NTP, 502 history in logs."
+   "note": "15-Dec (Sudip 19:35): Delta API health gate. Every minute it reads Delta like the watchman. 22:30-23:28 IST: if 2+ failed minutes in the last 30 (or the latest read failed), no legs open and bot running -> tonight's sale SKIPPED (pause), auto resume 00:00. Never undoes your /pause or a maintenance pause. Only skips, never orders. New files + 1 cron line, no restart. Selftest 11/11."
   }
  ]
 }
