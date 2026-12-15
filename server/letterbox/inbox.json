@@ -1,13 +1,13 @@
 {
  "commands": [
   {
-   "id": "2026-12-15-acceptloss",
-   "t": 1797317213,
+   "id": "2026-12-15-diag502",
+   "t": 1797342250,
    "do": "install",
    "args": [
-    "install_acceptloss.sh"
+    "install_diag502.sh"
    ],
-   "note": "15-Dec (Sudip 12:15): Telegram /acceptloss to change the accepted loss of the automatic base (Rs 10k-60k, confirm with yes in 3 min); stress worst open loss per 0.01 5,137 -> 4,963 (stage-52 stress). No trading file, no restart. Restores on failure."
+   "note": "READ-ONLY diagnosis of the 19:05 Delta 502 errors (changes nothing): DNS, server IP, 12 timed tries of Delta endpoints, private call via the bot client, clock/NTP, 502 history in logs."
   }
  ]
 }
