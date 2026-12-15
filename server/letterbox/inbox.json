@@ -1,13 +1,13 @@
 {
  "commands": [
   {
-   "id": "2026-12-15-s51",
-   "t": 1797303746,
+   "id": "2026-12-15-s52",
+   "t": 1797311137,
    "do": "install",
    "args": [
-    "install_s51.sh"
+    "install_s52.sh"
    ],
-   "note": "15-Dec STAGE 51 (Sudip 08:29 'Yes built'): A) strike distance = lower of HV14 and market IV at the reference strike (14-Dec no-sale fix); B) tail cap by heat gauge cool 0.25 / warm 0.5 / hot 0.75 x premium, held to expiry (trail off). Real Delta 4,288->4,359/yr, worst -947->-938; crash model worst -3,275->-1,567, capital 4,093->2,238; rule 9 better at every level. Self-tests first; restores on failure; refuses 22:30-01:00 / open legs. Undo: switches only."
+   "note": "15-Dec STAGE 52 (Sudip 10:19 'stage 52 today'): step-in floor linked to market = nearest OTM strike whose mark <= 4% of the ATM option's mark (never farther than old floor). Calm -> sells nearer; storm -> stays out. Real Delta (on S51) 4,246->4,507/yr, return 349->371%, worst/open loss/capital same; rule 9 real better at every level; crash model -160..-285/yr, worst same. Needs S51. Only nightlogic.py + night_floor.json. Self-tests; restores on failure; refuses 22:30-01:00/open legs. Undo: night_floor.json on=false."
   }
  ]
 }
