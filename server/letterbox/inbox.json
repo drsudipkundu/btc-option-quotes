@@ -1,13 +1,13 @@
 {
  "commands": [
   {
-   "id": "2026-12-15-netfix",
-   "t": 1797347156,
+   "id": "2026-12-17-s53",
+   "t": 1797480945,
    "do": "install",
    "args": [
-    "install_netfix.sh"
+    "install_s53.sh"
    ],
-   "note": "15-Dec (Sudip 20:35 'today'): retry before alarm - ALERT scripts only, night seller untouched. Watchdog: Delta tried 3 times in 15 s before alarm; clock alarm only if off twice on clean answers (diag proved our clock right). Supervisor: positions read retried 3 times, S2-read alarm only after 3 failed checks in a row. Restarts the watchdog only. Refuses if legs open or server files differ; puts old files back if a selftest fails. Selftests 7/7 + 31/31. Send /install yes AFTER this message."
+   "note": "17-Dec (Sudip 09:43 'Please proceed'): STAGE 53. A) pmin 20: when the option sold bids below 20 USD, no x1.5 flag boost and no extra boost sale (never cuts below planned size). B) calm-night tail: HV14 < 0.35 -> tail cost cap x4. Backtest: real Delta worst night -938 -> -434, profit 4,622 -> 4,254/yr; stress open loss -4,963 -> -3,394. Sizing figure NOT changed. Each has its own switch. Self-tests first, restores on any failure, refuses with open legs. Send /install yes AFTER this message arrives."
   }
  ]
 }
