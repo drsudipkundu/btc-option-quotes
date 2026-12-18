@@ -7,7 +7,7 @@
 #  Refuses 22:30-01:00 IST or with an open night position.
 #  Undo (read every night, no restart): state/night_moved_mult.json {"on": false}
 set -e
-REF=${1:-main}
+REF=${1:-278c467}
 cd ~/deltabot
 HM=$(TZ=Asia/Kolkata date +%H%M)
 if [ "$HM" -ge 2230 ] || [ "$HM" -lt 100 ]; then echo "REFUSED: not between 22:30 and 01:00 IST"; exit 1; fi
