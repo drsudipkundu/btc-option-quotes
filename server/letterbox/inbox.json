@@ -1,13 +1,13 @@
 {
  "commands": [
   {
-   "id": "2026-12-18-s54",
-   "t": 1797580320,
+   "id": "2026-12-18-s55",
+   "t": 1797589135,
    "do": "install",
    "args": [
-    "install_s54.sh"
+    "install_s55.sh"
    ],
-   "note": "18-Dec (Sudip 13:18 'Built 54'): STAGE 54. Moved nights: live trend leg base x2 (was x3); v6/paper copies keep x3. Rule 9 on stage 53: better return at all 15 levels (real MIX 357->397%, Deribit 224->262%, model 227->265%), profit per 0.01 -22 to -27%. Sizing figure NOT changed (4,963). Switch state/night_moved_mult.json. Self-tests first, restores on any failure, refuses with open legs. Send /install yes AFTER this message arrives."
+   "note": "18-Dec (Sudip 15:35 'Build'): STAGE 55. Moved nights: the second half of the split goes on as planned (1/4 at each 2% adverse gap, whole rest at 02:30) even if the first half is already partly or fully squared off. No first half filled = no second half. Last try 02:40 (was 06:00). /cut, crash guard, /exit, loss brakes, pause still stop it. Self-tests first, restores on any failure, refuses with open legs or 22:30-02:45. Undo: night_v7.json delink false. Send /install yes AFTER this message arrives."
   }
  ]
 }
