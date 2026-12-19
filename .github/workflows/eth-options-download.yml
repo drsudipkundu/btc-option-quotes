@@ -1,0 +1,23 @@
+name: eth options download (one-off)
+on:
+  push:
+    branches: [eth-data]
+    paths: ["need.csv.gz", "dl.py"]
+permissions:
+  contents: write
+jobs:
+  dl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 170
+    strategy:
+      matrix: {k: [0,1,2,3]}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install --quiet pandas pyarrow requests
+      - run: python dl.py ${{ matrix.k }} 4
+      - run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add out_*.parquet bad_*.csv; git commit -m "eth option candles part ${{ matrix.k }}"
+          for i in 1 2 3 4 5 6; do git pull --rebase origin eth-data && git push origin HEAD:eth-data && exit 0; sleep $((RANDOM%15+5)); done; exit 1
