@@ -1,13 +1,13 @@
 {
  "commands": [
   {
-   "id": "2026-12-19-reportfix",
-   "t": 1797639223,
+   "id": "2026-12-19-s56",
+   "t": 1797663214,
    "do": "install",
    "args": [
-    "install_reportfix.sh"
+    "install_s56.sh"
    ],
-   "note": "19-Dec (Sudip 05:43): report messages only, no trading change, no restart. Brings back the size calculation in the 22:00 plan and the volatility details in the 23:33 and 23:50 messages; the 23:33 message also says why a leg was not sold. Send /install yes within 30 minutes."
+   "note": "19-Dec (Sudip 11:17 'This gap needs to be closed now in next stage'): STAGE 56. No put of the trend leg is sold unless its protection is on offer within the normal 50% limit. First sale: tries every minute until 02:30. Later parts and the 02:30 leftover: same check, till 02:40. Calls, opposite leg, sizes and strikes unchanged. Self-tests first, restores on any failure, refuses with open legs or 22:30-02:45. Undo: night_putgap.json on false. Send /install yes within 30 minutes."
   }
  ]
 }
