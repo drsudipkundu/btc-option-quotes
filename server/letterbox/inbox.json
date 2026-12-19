@@ -1,13 +1,13 @@
 {
  "commands": [
   {
-   "id": "2026-12-18-s55b",
-   "t": 1797594212,
+   "id": "2026-12-19-reportfix",
+   "t": 1797639223,
    "do": "install",
    "args": [
-    "install_s55.sh"
+    "install_reportfix.sh"
    ],
-   "note": "18-Dec (Sudip 15:35 'Build'): STAGE 55. Moved nights: the second half of the split goes on as planned (1/4 at each 2% adverse gap, whole rest at 02:30) even if the first half is already partly or fully squared off. No first half filled = no second half. Last try 02:40 (was 06:00). /cut, crash guard, /exit, loss brakes, pause still stop it. Self-tests first, restores on any failure, refuses with open legs or 22:30-02:45. Undo: night_v7.json delink false. Send /install yes AFTER this message arrives."
+   "note": "19-Dec (Sudip 05:43): report messages only, no trading change, no restart. Brings back the size calculation in the 22:00 plan and the volatility details in the 23:33 and 23:50 messages; the 23:33 message also says why a leg was not sold. Send /install yes within 30 minutes."
   }
  ]
 }
