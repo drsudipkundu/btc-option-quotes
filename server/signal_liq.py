@@ -42,7 +42,7 @@ def parse_bybit(msg):
 async def binance():
     while True:
         try:
-            async with websockets.connect("wss://fstream.binance.com/ws/btcusdt@forceOrder", ping_interval=20) as ws:
+            async with websockets.connect("wss://fstream.binance.com/market/ws/btcusdt@forceOrder", ping_interval=20) as ws:
                 async for m in ws:
                     r = parse_binance(json.loads(m))
                     if r:

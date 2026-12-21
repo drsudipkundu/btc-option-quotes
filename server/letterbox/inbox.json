@@ -1,13 +1,13 @@
 {
  "commands": [
   {
-   "id": "2026-12-21-crashbook",
-   "t": 1797825027,
+   "id": "2026-12-21-rootfix",
+   "t": 1797825775,
    "do": "install",
    "args": [
-    "install_crashbook.sh"
+    "install_rootfix.sh"
    ],
-   "note": "21-Dec (Sudip 09:15 'Yes built'): crash-time recorder for Delta BTC options. Silent in calm markets. Records the option book every 3 seconds when BTC moves 1% in 5 min or 2% in 30 min, or comes within 0.5% of a sold strike. Public data only, no keys, no orders, no bot changed or restarted. Tests the real feed for 45 seconds first and installs nothing if it fails. Also lists (look only) older services with a blank user name. Refuses 22:30-02:45. Send /install yes within 30 minutes."
+   "note": "21-Dec (Sudip 09:31 'Yes'): REPAIR of five recorder / paper services that run under the wrong user (entry-shadow, netpaper, signalliq, slope-shadow, strikelog). Sets the right user, brings their data to the normal folder without overwriting, corrects the Binance liquidation address, adds the folders to the daily Drive copy. Restarts only these five. No live bot, order or key touched. Restores everything if it fails. Refuses 22:30-02:45. Send /install yes within 30 minutes."
   }
  ]
 }
