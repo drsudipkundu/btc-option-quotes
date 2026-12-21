@@ -1,13 +1,13 @@
 {
  "commands": [
   {
-   "id": "2026-12-19-s56",
-   "t": 1797663214,
+   "id": "2026-12-21-bnbook",
+   "t": 1797823455,
    "do": "install",
    "args": [
-    "install_s56.sh"
+    "install_bnbook.sh"
    ],
-   "note": "19-Dec (Sudip 11:17 'This gap needs to be closed now in next stage'): STAGE 56. No put of the trend leg is sold unless its protection is on offer within the normal 50% limit. First sale: tries every minute until 02:30. Later parts and the 02:30 leftover: same check, till 02:40. Calls, opposite leg, sizes and strikes unchanged. Self-tests first, restores on any failure, refuses with open legs or 22:30-02:45. Undo: night_putgap.json on false. Send /install yes within 30 minutes."
+   "note": "21-Dec (Sudip 08:54 'All accepted'): Binance + Delta BTC book RECORDER for a study (does Binance lead Delta?). Public data only, no keys, no orders, no bot changed or restarted. Low priority, max 25% of a processor and 100 MB. Tests the real feeds for 40 seconds first and installs nothing if that fails. Refuses 22:30-02:45. Daily copy to Google Drive. Send /install yes within 30 minutes."
   }
  ]
 }
