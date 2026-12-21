@@ -1,13 +1,13 @@
 {
  "commands": [
   {
-   "id": "2026-12-21-s57",
-   "t": 1797828262,
+   "id": "2026-12-21-s57b",
+   "t": 1797830768,
    "do": "install",
    "args": [
     "install_s57.sh"
    ],
-   "note": "21-Dec (Sudip 10:01 'Built'): STAGE 57. Exchange-stop fills are never missed: stops read at the start of every step, a stop that cannot be read is kept and read again, settlement and the 17:20 exit wait (max 3 h) while Delta cannot be read. No trading rule changes. Self-tests first, restores on any failure, refuses with open legs or 22:30-02:45. Undo: night_s57.json on false. Send /install yes within 30 minutes."
+   "note": "21-Dec (Sudip 10:01 'Built', re-posted 10:56 after a missed install): STAGE 57. Exchange-stop fills are never missed: stops read at the start of every step, a stop that cannot be read is kept and read again, settlement and the 17:20 exit wait (max 3 h) while Delta cannot be read. No trading rule changes. Self-tests first, restores on any failure, refuses with open legs or 22:30-02:45. Undo: night_s57.json on false. Send /install yes within 30 minutes."
   }
  ]
 }
