@@ -13,7 +13,7 @@ FREE=$(awk '/MemAvailable/{print int($2/1024)}' /proc/meminfo)
 $PY -c "import websocket" || { echo "REFUSED: websocket-client missing in venv"; exit 1; }
 mkdir -p $R ~/deltabot/bnbook ~/deltabot/logs; T=$(mktemp -d)
 for f in bnbook_recorder.py bnbook_sync.sh; do curl -fsSL https://raw.githubusercontent.com/drsudipkundu/btc-option-quotes/$REF/server/$f -o $T/$f; done
-[ "$(md5sum $T/bnbook_recorder.py | cut -c1-8)" = "a3dff791" ] && [ "$(md5sum $T/bnbook_sync.sh | cut -c1-8)" = "feecc232" ] || { echo "REFUSED: files differ from the tested copy"; exit 1; }
+[ "$(md5sum $T/bnbook_recorder.py | cut -c1-8)" = "a3dff791" ] && [ "$(md5sum $T/bnbook_sync.sh | cut -c1-8)" = "3b0a6356" ] || { echo "REFUSED: files differ from the tested copy"; exit 1; }
 nice -n 15 $PY $T/bnbook_recorder.py test 40 2>&1 || { echo "Live test failed - nothing installed"; exit 1; }
 cp $T/bnbook_recorder.py $T/bnbook_sync.sh $R/; rm -rf $T
 sudo tee /etc/systemd/system/bnbook-recorder.service >/dev/null <<UNIT
