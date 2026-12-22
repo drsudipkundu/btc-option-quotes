@@ -1,73 +1,13 @@
 {
  "commands": [
   {
-   "id": "2026-12-23-s1",
-   "t": 1797978298,
-   "do": "status",
-   "args": [],
-   "note": "read-only"
-  },
-  {
-   "id": "2026-12-23-o1",
-   "t": 1797978298,
-   "do": "orders",
-   "args": [],
-   "note": "read-only"
-  },
-  {
-   "id": "2026-12-23-f1",
-   "t": 1797978298,
-   "do": "fills",
+   "id": "2026-12-23-orderproof",
+   "t": 1797980018,
+   "do": "install",
    "args": [
-    "40"
+    "install_orderproof.sh"
    ],
-   "note": "read-only"
-  },
-  {
-   "id": "2026-12-23-q1",
-   "t": 1797978298,
-   "do": "quote",
-   "args": [
-    "C-BTC-47600-231226"
-   ],
-   "note": "read-only"
-  },
-  {
-   "id": "2026-12-23-q2",
-   "t": 1797978298,
-   "do": "quote",
-   "args": [
-    "C-BTC-49200-231226"
-   ],
-   "note": "read-only"
-  },
-  {
-   "id": "2026-12-23-q3",
-   "t": 1797978298,
-   "do": "quote",
-   "args": [
-    "C-BTC-50400-231226"
-   ],
-   "note": "read-only"
-  },
-  {
-   "id": "2026-12-23-q0",
-   "t": 1797978298,
-   "do": "quote",
-   "args": [
-    "BTCUSD"
-   ],
-   "note": "read-only"
-  },
-  {
-   "id": "2026-12-23-n1",
-   "t": 1797978298,
-   "do": "tail",
-   "args": [
-    "nightlive.log",
-    "80"
-   ],
-   "note": "read-only"
+   "note": "23-Dec (Sudip 04:22): READ-ONLY. Reads Delta's own record of tonight's orders on the 50400 call to prove why protection was bought twice. Places, changes and cancels nothing; the open position is not touched. Send /install yes within 30 minutes."
   }
  ]
 }
