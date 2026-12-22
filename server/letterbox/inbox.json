@@ -1,32 +1,71 @@
 {
  "commands": [
   {
-   "id": "2026-12-22-tl1",
-   "t": 1797954533,
-   "do": "tail",
+   "id": "2026-12-23-s1",
+   "t": 1797978298,
+   "do": "status",
+   "args": [],
+   "note": "read-only"
+  },
+  {
+   "id": "2026-12-23-o1",
+   "t": 1797978298,
+   "do": "orders",
+   "args": [],
+   "note": "read-only"
+  },
+  {
+   "id": "2026-12-23-f1",
+   "t": 1797978298,
+   "do": "fills",
    "args": [
-    "ladshadow.log",
-    "60"
+    "40"
    ],
    "note": "read-only"
   },
   {
-   "id": "2026-12-22-tl2",
-   "t": 1797954533,
+   "id": "2026-12-23-q1",
+   "t": 1797978298,
+   "do": "quote",
+   "args": [
+    "C-BTC-47600-231226"
+   ],
+   "note": "read-only"
+  },
+  {
+   "id": "2026-12-23-q2",
+   "t": 1797978298,
+   "do": "quote",
+   "args": [
+    "C-BTC-49200-231226"
+   ],
+   "note": "read-only"
+  },
+  {
+   "id": "2026-12-23-q3",
+   "t": 1797978298,
+   "do": "quote",
+   "args": [
+    "C-BTC-50400-231226"
+   ],
+   "note": "read-only"
+  },
+  {
+   "id": "2026-12-23-q0",
+   "t": 1797978298,
+   "do": "quote",
+   "args": [
+    "BTCUSD"
+   ],
+   "note": "read-only"
+  },
+  {
+   "id": "2026-12-23-n1",
+   "t": 1797978298,
    "do": "tail",
    "args": [
-    "watchdog.log",
+    "nightlive.log",
     "80"
-   ],
-   "note": "read-only"
-  },
-  {
-   "id": "2026-12-22-tl3",
-   "t": 1797954533,
-   "do": "tail",
-   "args": [
-    "variants.log",
-    "25"
    ],
    "note": "read-only"
   }
