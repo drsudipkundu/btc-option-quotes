@@ -1,13 +1,13 @@
 {
  "commands": [
   {
-   "id": "2026-12-22-slowpollb",
-   "t": 1797951141,
+   "id": "2026-12-22-slowpollc",
+   "t": 1797953263,
    "do": "install",
    "args": [
     "install_slowpoll.sh"
    ],
-   "note": "22-Dec (Sudip 19:41 'Proceed', re-posted 20:22 after a missed install): SERVER LOAD FIX. The four PAPER ladder programs look at the market every 20 seconds instead of every 3, and are restarted. The live night seller, its guard and supervisor are not touched. No trading rule changes, no orders. Restores everything on any failure. Takes about 4 minutes. Send /install yes within 30 minutes, before 22:30."
+   "note": "22-Dec (Sudip 19:41 'Proceed', re-posted 20:57 after two missed installs): SERVER LOAD FIX. The four PAPER ladder programs look at the market every 20 seconds instead of every 3, and are restarted. The live night seller, its guard and supervisor are not touched. No trading rule changes, no orders. Restores everything on any failure. Takes about 4 minutes. Send /install yes within 30 minutes, before 22:30."
   }
  ]
 }
