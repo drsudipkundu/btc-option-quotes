@@ -1,13 +1,22 @@
 {
  "commands": [
   {
-   "id": "2026-12-23-s59",
-   "t": 1797998676,
-   "do": "install",
+   "id": "st-1797999562",
+   "t": 1797999562,
+   "do": "status"
+  },
+  {
+   "id": "or-1797999562",
+   "t": 1797999562,
+   "do": "orders"
+  },
+  {
+   "id": "fi-1797999562",
+   "t": 1797999562,
+   "do": "fills",
    "args": [
-    "install_s59.sh"
-   ],
-   "note": "23-Dec (Sudip 09:05 'Yes built'): STAGE 59. A halt no longer stops the tail buy. In a halt the size is checked against Delta first. New sales stay stopped in a halt. Tested; restores the old file by itself if anything fails. Places no order. Send /install yes within 30 minutes."
+    "4"
+   ]
   }
  ]
 }
