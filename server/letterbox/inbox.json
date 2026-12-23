@@ -1,13 +1,62 @@
 {
  "commands": [
   {
-   "id": "2026-12-23-orderproof",
-   "t": 1797980018,
-   "do": "install",
+   "id": "st-1797993946",
+   "t": 1797993946,
+   "do": "status"
+  },
+  {
+   "id": "or-1797993946",
+   "t": 1797993946,
+   "do": "orders"
+  },
+  {
+   "id": "fi-1797993946",
+   "t": 1797993946,
+   "do": "fills",
    "args": [
-    "install_orderproof.sh"
-   ],
-   "note": "23-Dec (Sudip 04:22): READ-ONLY. Reads Delta's own record of tonight's orders on the 50400 call to prove why protection was bought twice. Places, changes and cancels nothing; the open position is not touched. Send /install yes within 30 minutes."
+    "15"
+   ]
+  },
+  {
+   "id": "q0-1797993946",
+   "t": 1797993946,
+   "do": "quote",
+   "args": [
+    "C-BTC-47600-231226"
+   ]
+  },
+  {
+   "id": "q1-1797993946",
+   "t": 1797993946,
+   "do": "quote",
+   "args": [
+    "C-BTC-49200-231226"
+   ]
+  },
+  {
+   "id": "q2-1797993946",
+   "t": 1797993946,
+   "do": "quote",
+   "args": [
+    "C-BTC-48800-231226"
+   ]
+  },
+  {
+   "id": "q3-1797993946",
+   "t": 1797993946,
+   "do": "quote",
+   "args": [
+    "C-BTC-50000-231226"
+   ]
+  },
+  {
+   "id": "q4-1797993946",
+   "t": 1797993946,
+   "do": "quote",
+   "args": [
+    "C-BTC-50400-231226"
+   ]
   }
  ]
 }
