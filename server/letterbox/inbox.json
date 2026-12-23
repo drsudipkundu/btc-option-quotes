@@ -1,31 +1,13 @@
 {
  "commands": [
   {
-   "id": "st-1797994852",
-   "t": 1797994852,
-   "do": "status"
-  },
-  {
-   "id": "or-1797994852",
-   "t": 1797994852,
-   "do": "orders"
-  },
-  {
-   "id": "fi-1797994852",
-   "t": 1797994852,
-   "do": "fills",
+   "id": "2026-12-23-s58",
+   "t": 1797995093,
+   "do": "install",
    "args": [
-    "30"
-   ]
-  },
-  {
-   "id": "tl-1797994852",
-   "t": 1797994852,
-   "do": "tail",
-   "args": [
-    "nightlive",
-    "60"
-   ]
+    "install_s58.sh"
+   ],
+   "note": "23-Dec (Sudip 04:41 and 07:46 'Built'): STAGE 58. An order counts as finished only when Delta confirms it, so nothing is bought or sold twice. Also keeps already bought protection from 1 % beyond the sale (was 2 %). Tested; restores the old files by itself if anything fails. Places no order. Send /install yes within 30 minutes."
   }
  ]
 }
