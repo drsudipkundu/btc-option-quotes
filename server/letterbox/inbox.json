@@ -1,14 +1,14 @@
 {
  "commands": [
   {
-   "id": "2026-12-23-behtail1",
-   "t": 1798000263,
-   "do": "tail",
-   "args": [
-    "behaviour.csv",
-    "60"
-   ],
-   "note": "23-Dec behaviour monitor review - read only"
+   "id": "st-1798028194",
+   "t": 1798028194,
+   "do": "status"
+  },
+  {
+   "id": "or-1798028194",
+   "t": 1798028194,
+   "do": "orders"
   }
  ]
 }
