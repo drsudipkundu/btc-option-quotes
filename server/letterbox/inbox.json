@@ -1,24 +1,14 @@
 {
  "commands": [
   {
-   "id": "ch-1797999793",
-   "t": 1797999793,
-   "do": "clear_halt",
-   "note": "Sudip 09:49 'Clear all'; Delta shows no position, no orders"
-  },
-  {
-   "id": "st-1797999793",
-   "t": 1797999793,
-   "do": "status"
-  },
-  {
-   "id": "tl-1797999793",
-   "t": 1797999793,
+   "id": "2026-12-23-behtail1",
+   "t": 1798000263,
    "do": "tail",
    "args": [
-    "nightlive.log",
-    "8"
-   ]
+    "behaviour.csv",
+    "60"
+   ],
+   "note": "23-Dec behaviour monitor review - read only"
   }
  ]
 }
