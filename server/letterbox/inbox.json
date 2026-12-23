@@ -1,13 +1,13 @@
 {
  "commands": [
   {
-   "id": "2026-12-23-s58",
-   "t": 1797995093,
+   "id": "2026-12-23-s59",
+   "t": 1797998676,
    "do": "install",
    "args": [
-    "install_s58.sh"
+    "install_s59.sh"
    ],
-   "note": "23-Dec (Sudip 04:41 and 07:46 'Built'): STAGE 58. An order counts as finished only when Delta confirms it, so nothing is bought or sold twice. Also keeps already bought protection from 1 % beyond the sale (was 2 %). Tested; restores the old files by itself if anything fails. Places no order. Send /install yes within 30 minutes."
+   "note": "23-Dec (Sudip 09:05 'Yes built'): STAGE 59. A halt no longer stops the tail buy. In a halt the size is checked against Delta first. New sales stay stopped in a halt. Tested; restores the old file by itself if anything fails. Places no order. Send /install yes within 30 minutes."
   }
  ]
 }
