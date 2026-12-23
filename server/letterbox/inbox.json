@@ -1,21 +1,23 @@
 {
  "commands": [
   {
-   "id": "st-1797999562",
-   "t": 1797999562,
+   "id": "ch-1797999793",
+   "t": 1797999793,
+   "do": "clear_halt",
+   "note": "Sudip 09:49 'Clear all'; Delta shows no position, no orders"
+  },
+  {
+   "id": "st-1797999793",
+   "t": 1797999793,
    "do": "status"
   },
   {
-   "id": "or-1797999562",
-   "t": 1797999562,
-   "do": "orders"
-  },
-  {
-   "id": "fi-1797999562",
-   "t": 1797999562,
-   "do": "fills",
+   "id": "tl-1797999793",
+   "t": 1797999793,
+   "do": "tail",
    "args": [
-    "4"
+    "nightlive.log",
+    "8"
    ]
   }
  ]
