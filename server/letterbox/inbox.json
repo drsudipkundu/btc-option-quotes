@@ -1,14 +1,13 @@
 {
  "commands": [
   {
-   "id": "st-1798028194",
-   "t": 1798028194,
-   "do": "status"
-  },
-  {
-   "id": "or-1798028194",
-   "t": 1798028194,
-   "do": "orders"
+   "id": "2026-12-24-earlypaper",
+   "t": 1798107690,
+   "do": "install",
+   "args": [
+    "install_earlypaper.sh"
+   ],
+   "note": "24-Dec (Sudip 15:48 'Deploy the paper copy'): EARLY TREND LEG, PAPER ONLY. Read-only watcher, every 5 min while a night position is open: BTC touches a sold strike and stays 30 min within 0.5 % -> PAPER sale of one more option on that side (1.5 x expected move away, own protection, half size); paper buy-back at 10 %, else closed 17:20. Never an order, no bot file touched, no restart. Log logs/earlypaper.csv, Telegram only on a paper sale/close. Send /install yes AFTER this message arrives."
   }
  ]
 }

@@ -7,7 +7,7 @@
 # Log logs/earlypaper.csv; Telegram only when a paper leg is sold or closed.  Off: state/earlypaper_cfg.json {"on": false}
 # Remove: crontab -l | grep -v "# earlypaper" | crontab -      Safe at any hour. Self-test first; nothing is scheduled if it fails.
 set -e
-REF=${1:-main}
+REF=${1:-dd5d8f2}
 cd ~/deltabot
 for f in liveorders.py delta_api.py sizecalc.py nightwatch.py; do [ -f $f ] || { echo "$f missing - nothing done"; exit 1; }; done
 for f in earlypaper.py selftest_earlypaper.py; do curl -fsSL https://raw.githubusercontent.com/drsudipkundu/btc-option-quotes/$REF/server/$f -o $f.new; done
