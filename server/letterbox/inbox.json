@@ -1,13 +1,13 @@
 {
  "commands": [
   {
-   "id": "2026-12-26-earlypaper-f4",
-   "t": 1798281252,
+   "id": "2026-12-26-s61",
+   "t": 1798283693,
    "do": "install",
    "args": [
-    "install_earlypaper_f4.sh"
+    "install_s61.sh"
    ],
-   "note": "26-Dec (Sudip 16:00 'Built it on paper'): PAPER ONLY. earlypaper switches to the first-4-hours trend leg: when the live tail trigger fires with 14 hours or more left, it notes a paper sale of one more hedged option on that side (full size, 1.0 x expected move away). Read-only: no order, no money move, night bot untouched. Tested; puts the old file back if anything fails. Send /install yes within 30 minutes."
+   "note": "26-Dec (Sudip 16:38 'Built 61'): STAGE 61. When a sold option's normal hedge cost 20 % or less of the sale price, the bot buys the same hedge once more (held 2 times), only at a price no higher than the normal hedge cost. Thin book: takes what is offered and keeps trying until 15 minutes before expiry. Nothing extra in a halt or above the size limits. Tested; restores the old file by itself if anything fails. Places no order now. Send /install yes within 30 minutes."
   }
  ]
 }
