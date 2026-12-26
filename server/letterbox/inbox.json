@@ -1,22 +1,13 @@
 {
  "commands": [
   {
-   "id": "st-1798225511",
-   "t": 1798225511,
-   "do": "status"
-  },
-  {
-   "id": "or-1798225511",
-   "t": 1798225511,
-   "do": "orders"
-  },
-  {
-   "id": "fi-1798225511",
-   "t": 1798225511,
-   "do": "fills",
+   "id": "2026-12-26-s60",
+   "t": 1798271792,
+   "do": "install",
    "args": [
-    "8"
-   ]
+    "install_s60.sh"
+   ],
+   "note": "26-Dec (Sudip 13:21 'stage 60 run'): STAGE 60. A leftover far option (its sold option already bought back) that would fetch no more than 1 USD at base 0.05 (0.80 USD at base 0.04) is KEPT till expiry as free protection; it is sold as before once worth more. Only skips a sale; places no order. On such nights the night report comes at 17:20-17:30. Tested; restores the old file by itself if anything fails. Send /install yes within 30 minutes."
   }
  ]
 }
