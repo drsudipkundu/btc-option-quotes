@@ -92,6 +92,31 @@ if patched:
     for l in n.S["legs"]: l["rel_try"] = 0
     r = n._wing_release(clock[0], cl.spot)
     check("22 live: sold option closed, both far options worth little -> kept (stage 60), books equal Delta", r is False and wq(n, s) == 0.10 and ok_books(n))
+# ---- stage 62: half always, half dynamic (touch chance)
+def new62(hv, **k):
+    n, cl, msgs, clock, s = new(split=0.5, pt=0.005, **k)
+    if hv is None: n.S.pop("hv14_night", None)
+    else: n.S["hv14_night"] = hv
+    return n, cl, msgs, clock, s
+n, cl, msgs, clock, s = new62(0.45); ch = S61.touch_chance(n, s, clock[0], cl.spot)
+check("23 touch chance of a strike 3.3 % away, 16.5 h left, HV14 0.45 is about 9 %", ch is not None and 0.07 < ch < 0.12, ch)
+r = go(n, clock)
+check("24 chance 9 % (0.5 % or more): full extra, held 2 times", r is True and wq(n, s) == 0.10 and s["x61_mult"] == 2.0 and any("held 2 times" in m for m in msgs), (wq(n, s), msgs[-1:]))
+n, cl, msgs, clock, s = new62(0.20); ch = S61.touch_chance(n, s, clock[0], cl.spot); r = go(n, clock)
+check("25 quiet night (HV14 0.20): chance under 0.5 % -> only the first half, held 1.5 times", ch is not None and ch < 0.005 and r is True and wq(n, s) == 0.075 and s["x61_mult"] == 1.5 and s["x61"] == "done", (ch, wq(n, s)))
+check("26 the message says why", any("held 1.5 times" in m and "only the first part" in m for m in msgs), msgs[-1:])
+r = go(n, clock); check("27 nothing more later, books equal Delta", r is False and wq(n, s) == 0.075 and ok_books(n))
+n, cl, msgs, clock, s = new62(None); r = go(n, clock)
+check("28 HV14 not stored: chance unknown -> full extra as in stage 61", r is True and wq(n, s) == 0.10 and "could not be worked out" in s["x61_why"])
+n, cl, msgs, clock, s = new62(0.20, wpaid=5.0); r = go(n, clock)
+check("29 protection cost 25 %: still no extra at all", r is False and s["x61"] == "no" and wq(n, s) == 0.05)
+n, cl, msgs, clock, s = new62(0.20); cl.depth[SW] = 10; r = go(n, clock)
+check("30 thin book on a half night: takes 10, keeps trying for the other 15", r is True and wq(n, s) == 0.06 and s["x61"] == "try" and any("10 of 25" in m for m in msgs), (wq(n, s), msgs[-1:]))
+cl.depth[SW] = 100000; r = go(n, clock); check("31 next look: complete at 1.5 times", r is True and wq(n, s) == 0.075 and s["x61"] == "done")
+n, cl, msgs, clock, s = new(split=0.5, pt=0); n.S["hv14_night"] = 0.20; r = go(n, clock)
+check("32 pt 0 in the switch file = stage 61 exactly (full extra)", r is True and wq(n, s) == 0.10)
+n, cl, msgs, clock, s = new62(0.20); cl.spot = 61950.0; n.ch = cl.chain(); cl.askx[SW] = 2.8; ch = S61.touch_chance(n, s, clock[0], cl.spot); r = go(n, clock)
+check("33 BTC right at the sold strike: chance high -> full extra even on a quiet night", ch > 0.5 and r is True and wq(n, s) == 0.10, (ch, wq(n, s)))
 bad = [x[0] for x in RES if not x[1]]
 print("S61 SELFTEST: %d checks, %d failed" % (len(RES), len(bad)))
 sys.exit(1 if bad else 0)

@@ -8,18 +8,40 @@ the bot buys the SAME far option once more, so the sold option holds `mult` (2) 
    sold option is closed;
  - nothing is bought in a halt, while an earlier order is not yet settled (stage 58), or above the per-night / per-order size limits.
 The extra is recorded as a normal far option of that sold option: it is released / kept (stage 60) / settled like any other.
-Switch (read every time, no restart): state/night_s61.json {"on": true, "rel": 0.2, "mult": 2, "every_s": 60}; off or no file = nothing extra."""
-import os, json, time
+Switch (read every time, no restart): state/night_s61.json {"on": true, "rel": 0.2, "mult": 2, "every_s": 60}; off or no file = nothing extra.
+
+STAGE 62 (26-Dec-2026, Sudip 17:20 "split that extra qty: half as stage 61, rest half dynamic", 19:44 "Ok built"): HALF ALWAYS, HALF DYNAMIC.
+With "split": 0.5 and "pt": 0.005 in the same switch file, the extra is in two halves:
+ - the first half is bought whenever the protection cost `rel` or less of the sale price (as stage 61);
+ - the second half only when the chance of BTC touching the sold strike before expiry is `pt` (0.5 %) or more. The chance is worked out once,
+   when the extra is decided: 2 x N(-|ln(strike / BTC)| / (HV14 x sqrt(time left))), HV14 as stored by the bot for the night.
+ If the chance cannot be worked out (HV14 or expiry missing) the full extra is bought, as in stage 61.
+ "split": 0 or "pt": 0 = stage 61 exactly (full extra whenever cheap)."""
+import os, json, time, math
 C = 0.001
 
 
 def cfg():
-    c = dict(on=False, rel=0.2, mult=2.0, every_s=60)
+    c = dict(on=False, rel=0.2, mult=2.0, every_s=60, split=0.0, pt=0.0)
     try:
         c.update(json.load(open(os.path.join(os.environ.get("BOT_HOME", os.path.expanduser("~/deltabot")), "state", "night_s61.json"))))
     except Exception:
         pass
     return c
+
+
+def touch_chance(bot, s, now, spot):
+    """chance that BTC touches the sold strike before expiry (0..1); None if it cannot be worked out"""
+    try:
+        hv = float(bot.S.get("hv14_night") or 0)
+        left_h = (float(bot.S["exp"]) - now.timestamp()) / 3600.0
+        k = float(s["strike"]); sp = float(spot)
+        if hv <= 0 or left_h <= 0 or k <= 0 or sp <= 0:
+            return None
+        d = abs(math.log(k / sp)) / (hv * math.sqrt(left_h / 8760.0))
+        return max(0.0, min(1.0, 1.0 + math.erf(-d / math.sqrt(2.0))))
+    except Exception:
+        return None
 
 
 def _wings(bot, s):
@@ -54,16 +76,29 @@ def tick(bot, now, spot):
             paid = sum(float(w["entry"]) * float(w["qty"]) for w in ws) / have
             ref = max(ws, key=lambda w: float(w["qty"]))
             if paid <= rel * se + 1e-9:
-                s["x61"] = "try"; s["x61_px"] = round(paid, 4); s["x61_sym"] = ref["sym"]; s["x61_strike"] = ref["strike"]
-                bot.log("s61 %s: protection cost %.2f = %.0f %% of the sale price %.2f (limit %.0f %%) -> extra protection %s wanted, at %.2f or less" % (
-                    s["sym"], paid, paid / se * 100, se, rel * 100, ref["sym"], paid))
+                m, why = mult, "full extra"
+                split, ptmin = float(c.get("split") or 0), float(c.get("pt") or 0)
+                if 0 < split < 1 and ptmin > 0:                       # stage 62: half always, half dynamic
+                    ch = touch_chance(bot, s, now, spot)
+                    if ch is None:
+                        why = "full extra (touch chance could not be worked out)"
+                    elif ch >= ptmin:
+                        why = "full extra: chance of BTC touching %.0f is %.1f %% (rule: %.1f %% or more)" % (float(s["strike"]), ch * 100, ptmin * 100)
+                    else:
+                        m = 1.0 + (mult - 1.0) * split
+                        why = "only the first part of the extra: chance of BTC touching %.0f is %.2f %%, under %.1f %%" % (float(s["strike"]), ch * 100, ptmin * 100)
+                    s["x61_pt"] = None if ch is None else round(ch, 5)
+                s["x61"] = "try"; s["x61_px"] = round(paid, 4); s["x61_sym"] = ref["sym"]; s["x61_strike"] = ref["strike"]; s["x61_mult"] = round(m, 4); s["x61_why"] = why
+                bot.log("s61 %s: protection cost %.2f = %.0f %% of the sale price %.2f (limit %.0f %%) -> extra protection %s wanted (held %g times; %s), at %.2f or less" % (
+                    s["sym"], paid, paid / se * 100, se, rel * 100, ref["sym"], m, why, paid))
             else:
                 s["x61"] = "no"
                 bot.log("s61 %s: protection cost %.2f = %.0f %% of the sale price %.2f, above %.0f %% -> no extra protection" % (s["sym"], paid, paid / se * 100, se, rel * 100))
             bot.save()
             if s["x61"] == "no":
                 continue
-        miss = int(round((mult * sq - have) / C + 1e-9))
+        mult_s = float(s.get("x61_mult") or mult)
+        miss = int(round((mult_s * sq - have) / C + 1e-9))
         if miss < 1:
             s["x61"] = "done"; bot.save()
             continue
@@ -106,8 +141,8 @@ def tick(bot, now, spot):
         bot.save()
         bot.row(now, "BUY", leg, a, fe, 0.0, "extra protection (stage 61) for %s" % s["sym"])
         bot.notify("%s EXTRA HEDGE BOUGHT %s %d contracts @ %.1f" % (getattr(bot, "lab", "NIGHT"), sym, f, a),
-                   "extra far option for %s (sold @ %.1f): the normal protection cost %.1f = %.0f %% of the sale price (rule: %.0f %% or less), so it is held %g times. %s" % (
-                       s["sym"], se, float(s["x61_px"]), float(s["x61_px"]) / se * 100, rel * 100, mult,
+                   "extra far option for %s (sold @ %.1f): the normal protection cost %.1f = %.0f %% of the sale price (rule: %.0f %% or less), so it is held %g times (%s). %s" % (
+                       s["sym"], se, float(s["x61_px"]), float(s["x61_px"]) / se * 100, rel * 100, mult_s, s.get("x61_why") or "full extra",
                        "Complete." if f >= miss else "%d of %d contracts so far; trying for the rest at %.1f or less." % (f, miss, top)))
         done = True
     return done

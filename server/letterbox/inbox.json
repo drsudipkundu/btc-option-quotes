@@ -1,13 +1,13 @@
 {
  "commands": [
   {
-   "id": "2026-12-26-s61",
-   "t": 1798283693,
+   "id": "2026-12-26-s62",
+   "t": 1798294978,
    "do": "install",
    "args": [
-    "install_s61.sh"
+    "install_s62.sh"
    ],
-   "note": "26-Dec (Sudip 16:38 'Built 61'): STAGE 61. When a sold option's normal hedge cost 20 % or less of the sale price, the bot buys the same hedge once more (held 2 times), only at a price no higher than the normal hedge cost. Thin book: takes what is offered and keeps trying until 15 minutes before expiry. Nothing extra in a halt or above the size limits. Tested; restores the old file by itself if anything fails. Places no order now. Send /install yes within 30 minutes."
+   "note": "26-Dec (Sudip 19:44 'Ok built'): STAGE 62. The extra hedge of stage 61 in two halves: first half whenever the hedge cost 20 % or less of the sale price; second half only when the chance of BTC touching the sold strike is 0.5 % or more. Replaces s61.py only. Tested; restores the old file by itself if anything fails. Places no order now. Send /install yes within 30 minutes."
   }
  ]
 }
