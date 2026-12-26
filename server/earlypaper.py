@@ -10,6 +10,12 @@ READ-ONLY: only GET requests for prices. It never places an order, never moves m
 Log: logs/earlypaper.csv.  Own memory: state/earlypaper.json.  Settings (optional): state/earlypaper_cfg.json.
   venv/bin/python earlypaper.py          run once (cron every 5 minutes)
   venv/bin/python earlypaper.py --show   print what it sees, change nothing
+26-Dec-2026 (Sudip 16:00 "Built it on paper"): second rule, chosen with "rule": "f4" in state/earlypaper_cfg.json -
+THE FIRST-4-HOURS TREND LEG. When the live bot's own tail trigger fires on a side while 14 hours or more are left (up to about
+03:30 IST), one more option is "sold" on that side: 1.0 x the expected move away from BTC, first strike with a bid of 10 USD or more,
+own protection 2.5 % beyond (cost at most half the sale price), the FULL open sold quantity of that side. Same paper buy-back and exit.
+Backtest 26-Dec: wins 9-10 nights in 10 on the long histories, total losses 3-5 % lower, but a bigger running loss in the night;
+no such night in 2.8 years of real Delta data -> paper only, to collect real nights.
 No order code exists in this file."""
 import os, sys, csv, json, math, time, datetime as dt
 
@@ -19,7 +25,8 @@ STATE = os.path.join(H, "state"); LOGS = os.path.join(H, "logs")
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
 C = 0.001
 CFG = dict(on=True, stay_min=30, band=0.005, k=1.5, min_d=0.003, wing=0.03, wing_max=0.5, min_bid=10.0, size=0.5,
-           min_left_s=7200, bb=0.10, exit_before_s=600, fee_frac=0.0003, fee_cap=0.035, gst=1.18, fx=85.0, tell=True)
+           min_left_s=7200, bb=0.10, exit_before_s=600, fee_frac=0.0003, fee_cap=0.035, gst=1.18, fx=85.0, tell=True,
+           rule="stay", f4_k=1.0, f4_wing=0.025, f4_size=1.0, f4_min_left_s=50400, f4_late_s=1800)
 
 
 def jl(p):
@@ -58,7 +65,7 @@ def v7_sold(legs, night):
     return tn or out
 
 
-def step(c, P, now, exp, night, legs, candles, chain, spot, hv):
+def step(c, P, now, exp, night, legs, candles, chain, spot, hv, tail=None):
     """one 5-minute look. P = own memory (changed in place). Returns list of events (dicts with 'ev' and 'txt')."""
     ev = []
     if P.get("night") != night:
@@ -98,6 +105,8 @@ def step(c, P, now, exp, night, legs, candles, chain, spot, hv):
     if P.get("done") or left <= 0:
         return ev
     sold = v7_sold(legs, night)
+    if c.get("rule") == "f4":
+        return step_f4(c, P, now, exp, night, sold, chain, spot, hv, tail, ev)
     # ---- arm: BTC touches a sold strike (5-minute highs / lows after that sale)
     A = P.get("armed")
     if not A:
@@ -166,6 +175,66 @@ def step(c, P, now, exp, night, legs, candles, chain, spot, hv):
     return ev
 
 
+def step_f4(c, P, now, exp, night, sold, chain, spot, hv, tail, ev):
+    """rule f4 (26-Dec-2026): the live tail trigger with 14 hours or more left -> paper sale of one more hedged option on that side"""
+    left = exp - now
+    T = tail or {}
+    if not (T.get("done") and T.get("side") in ("CE", "PE") and str(T.get("night")) == str(night)):
+        if left < c["f4_min_left_s"]:
+            P["done"] = True
+            ev.append(dict(ev="END", txt="PAPER first-4-hours leg: no tail trigger in the first 4 hours, nothing tonight"))
+        return ev
+    try:
+        t = dt.datetime.fromisoformat(str(T.get("t")))
+        tt = (t if t.tzinfo else t.replace(tzinfo=IST)).timestamp()
+    except Exception:
+        tt = now
+    side = T["side"]
+    if exp - tt < c["f4_min_left_s"] or left < c["f4_min_left_s"] - c["f4_late_s"]:
+        P["done"] = True
+        ev.append(dict(ev="END", txt="PAPER first-4-hours leg: the tail trigger (%s) came with %.1f hours left, under 14 - no sale" % (side, (exp - tt) / 3600.0)))
+        return ev
+    mine = [l for l in sold if l["side"] == side]
+    if not mine:
+        P["done"] = True
+        ev.append(dict(ev="END", txt="PAPER first-4-hours leg: the sold %s options are closed, nothing to add" % side))
+        return ev
+    if not hv or hv <= 0:
+        return ev
+    ce = side == "CE"
+    d = max(c["min_d"], c["f4_k"] * hv * math.sqrt(max(left, 3600) / 86400.0 / 365.0))
+    same = sorted([o for o in chain if o["typ"] == side], key=lambda o: o["strike"] if ce else -o["strike"])
+    cand = [o for o in same if ((o["strike"] >= spot * (1 + d) - 1e-9) if ce else (o["strike"] <= spot * (1 - d) + 1e-9))][:3]
+    o = next((x for x in cand if float(x.get("bid") or 0) >= c["min_bid"]), None)
+    why = None
+    if o is None:
+        why = "no %s within 3 strikes beyond %.0f bids %.0f USD" % (side, spot * (1 + d if ce else 1 - d), c["min_bid"])
+    else:
+        ws = [x for x in same if ((x["strike"] >= o["strike"] + c["f4_wing"] * spot - 1e-9) if ce else (x["strike"] <= o["strike"] - c["f4_wing"] * spot + 1e-9)) and float(x.get("ask") or 0) > 0]
+        w = ws[0] if ws else None
+        if w is None:
+            why = "no protection on offer 2.5 %% beyond %s %.0f" % (side, o["strike"])
+        elif float(w["ask"]) > c["wing_max"] * float(o["bid"]):
+            why = "protection %.0f asks %.1f, more than half of the sale price %.1f" % (w["strike"], float(w["ask"]), float(o["bid"]))
+    if why:
+        if P.get("skip") != why[:40]:
+            P["skip"] = why[:40]
+            ev.append(dict(ev="WAIT", txt="PAPER first-4-hours leg due but not sold yet: " + why))
+        return ev
+    q = floor_c(c["f4_size"] * sum(float(l["qty"]) for l in mine))
+    if q < C - 1e-9:
+        P["done"] = True
+        ev.append(dict(ev="END", txt="PAPER first-4-hours leg: size is below 0.001 BTC, no sale"))
+        return ev
+    e, a = float(o["bid"]), float(w["ask"])
+    P["sold"] = dict(side=side, sym=o["sym"], strike=float(o["strike"]), qty=q, entry=e, wsym=w["sym"], wstrike=float(w["strike"]), wentry=a,
+                     t=now, spot=spot, dist=abs(o["strike"] / spot - 1), fee_in=fee(c, spot, e, q) + fee(c, spot, a, q), worst=0.0, rule="f4")
+    P["done"] = True
+    ev.append(dict(ev="SOLD", txt="PAPER first-4-hours trend leg SOLD (paper only, nothing traded): the live tail trigger fired on the %s side with %.1f hours left, BTC %.0f. %s x %.3f @ %.1f (%.1f %% away), protection %s @ %.1f. Net %.2f USD." % (
+        side, left / 3600.0, spot, o["sym"], q, e, abs(o["strike"] / spot - 1) * 100, w["sym"], a, (e - a) * q)))
+    return ev
+
+
 def log(night, spot, events, P):
     os.makedirs(LOGS, exist_ok=True)
     p = os.path.join(LOGS, "earlypaper.csv"); new = not os.path.exists(p)
@@ -229,7 +298,7 @@ def main():
             print("HV14 not readable:", type(e).__name__)
     import copy
     Q = copy.deepcopy(P)
-    events = step(c, Q, now, exp, night, legs, candles, chain, spot, hv)
+    events = step(c, Q, now, exp, night, legs, candles, chain, spot, hv, st.get("tail"))
     for e in events:
         print(e["ev"], e["txt"])
     if show:
