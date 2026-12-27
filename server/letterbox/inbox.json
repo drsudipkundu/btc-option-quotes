@@ -1,13 +1,13 @@
 {
  "commands": [
   {
-   "id": "2026-12-26-s62",
-   "t": 1798294978,
+   "id": "2026-12-27-s64",
+   "t": 1798357950,
    "do": "install",
    "args": [
-    "install_s62.sh"
+    "install_s64.sh"
    ],
-   "note": "26-Dec (Sudip 19:44 'Ok built'): STAGE 62. The extra hedge of stage 61 in two halves: first half whenever the hedge cost 20 % or less of the sale price; second half only when the chance of BTC touching the sold strike is 0.5 % or more. Replaces s61.py only. Tested; restores the old file by itself if anything fails. Places no order now. Send /install yes within 30 minutes."
+   "note": "27-Dec (Sudip 13:22 'Stage 64 post'): STAGE 64. MIX hedge cost limit 25 % -> 20 % of the sale price, the same limit as the extra hedge. Changes one number in the switch file; no program file, no restart. Tested; puts the old limit back by itself if anything fails. Places no order now. Send /install yes within 30 minutes."
   }
  ]
 }
