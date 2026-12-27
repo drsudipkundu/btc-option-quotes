@@ -1,13 +1,13 @@
 {
  "commands": [
   {
-   "id": "2026-12-27-s64b",
-   "t": 1798358483,
+   "id": "2026-12-27-s63",
+   "t": 1798359074,
    "do": "install",
    "args": [
-    "install_s64.sh"
+    "install_s63.sh"
    ],
-   "note": "27-Dec (Sudip 13:22 'Stage 64 post'): STAGE 64. MIX hedge cost limit 25 % -> 20 % of the sale price, the same limit as the extra hedge. Changes one number in the switch file; no program file, no restart. Tested; puts the old limit back by itself if anything fails. Places no order now. Send /install yes within 30 minutes."
+   "note": "27-Dec (Sudip 13:36 'Now 63'): STAGE 63, PAPER MODE. Get-out exit: when BTC is beyond a sold strike, the bot works out every minute what closing the whole night would give and tells once on Telegram when it would have closed. It closes NOTHING. Tested; restores the old file by itself if anything fails. Places no order. Send /install yes within 30 minutes."
   }
  ]
 }
