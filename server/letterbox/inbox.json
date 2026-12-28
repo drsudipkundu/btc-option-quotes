@@ -1,1 +1,1 @@
-{"commands": [{"id": "2026-12-28-status1", "t": 1798403649, "do": "status", "args": []}]}
+{"commands": [{"id": "2026-12-28-status1", "t": 1798403649, "do": "status", "args": []}, {"id": "2026-12-28-nsewatch1", "t": 1798445689, "do": "install", "args": ["install_nsewatch.sh"], "note": "Watch the NSE server from here: every 2 min, weekdays 08:30-15:35, reads one web page and messages you if the NSE server is silent or its Nifty paper bot is down. New files + 1 timetable line. No BTC bot is touched or restarted. No order code."}]}
