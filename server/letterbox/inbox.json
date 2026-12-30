@@ -1,1 +1,1 @@
-{"commands": [{"id": "2026-12-31-status1", "t": 1798670440, "do": "status", "args": []}]}
+{"commands": [{"id": "2026-12-31-log1", "t": 1798670794, "do": "tail", "args": ["nightlive.log", "80"]}, {"id": "2026-12-31-estop", "t": 1798670794, "do": "tail", "args": ["estop_paper.csv", "5"]}, {"id": "2026-12-31-status2", "t": 1798670795, "do": "status", "args": []}]}
