@@ -1,1 +1,1 @@
-{"commands": [{"id": "2026-12-30-s65", "t": 1798633581, "do": "install", "args": ["install_s65.sh"], "note": "30-Dec (Sudip 17:54 Yes): STAGE 65. Stops the repeated close-error mails. After 17:30, when a leftover option has expired, the bot waits quietly and finishes the night at 17:40. No trading rule changes. Restarts nightlive and nightv6."}]}
+{"commands": [{"id": "2026-12-30-bk1", "t": 1798635827, "do": "tail", "args": ["backup_live.log", "8"]}, {"id": "2026-12-30-bk2", "t": 1798635827, "do": "tail", "args": ["drivesync.log", "15"]}]}
