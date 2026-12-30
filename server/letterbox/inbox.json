@@ -1,1 +1,1 @@
-{"commands": [{"id": "2026-12-30-bk1", "t": 1798635827, "do": "tail", "args": ["backup_live.log", "8"]}, {"id": "2026-12-30-bk2", "t": 1798635827, "do": "tail", "args": ["drivesync.log", "15"]}]}
+{"commands": [{"id": "2026-12-31-status1", "t": 1798670440, "do": "status", "args": []}]}
