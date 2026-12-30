@@ -1,1 +1,1 @@
-{"commands": [{"id": "2026-12-30-spam-status", "t": 1798632496, "do": "status", "args": []}, {"id": "2026-12-30-spam-log", "t": 1798632496, "do": "tail", "args": ["nightlive.log", "80"]}]}
+{"commands": [{"id": "2026-12-30-s65", "t": 1798633581, "do": "install", "args": ["install_s65.sh"], "note": "30-Dec (Sudip 17:54 Yes): STAGE 65. Stops the repeated close-error mails. After 17:30, when a leftover option has expired, the bot waits quietly and finishes the night at 17:40. No trading rule changes. Restarts nightlive and nightv6."}]}
