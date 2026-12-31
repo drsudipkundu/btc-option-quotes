@@ -1,1 +1,1 @@
-{"commands":[{"id":"2026-12-31-rv6","t":1798681954,"do":"tail","args":["trades_night_nlive.csv","80"]}]}
+{"commands":[{"id":"2026-12-31-s66","t":1798683853,"do":"install","args":["install_s66.sh"],"note":"STAGE 66: skip strikes still under auction; emergency protection also tries nearer strikes; message if it fails"}]}
