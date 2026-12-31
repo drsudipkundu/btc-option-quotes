@@ -1,1 +1,1 @@
-{"commands":[{"id":"2026-12-31-s67d","t":1798696985,"do":"install","args":["install_s67.sh"],"note":"STAGE 67 FINAL (replaces the 11:16 request): first and second half sold part by part, each part only with its own hedge, tried every minute until 02:40"}]}
+{"commands":[{"id":"2026-12-31-s67e","t":1798699650,"do":"install","args":["install_s67.sh"],"note":"STAGE 67 FINAL, second try (same rules as before; the first try was refused by its own file check, nothing was changed)"}]}
