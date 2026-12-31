@@ -1,1 +1,1 @@
-{"commands":[{"id":"2026-12-31-chk1","t":1798700496,"do":"status","args":[]},{"id":"2026-12-31-chk2","t":1798700496,"do":"tail","args":["nightlive.log","25"]}]}
+{"commands":[{"id":"2026-12-31-s68","t":1798708179,"do":"install","args":["install_s68.sh"],"note":"STAGE 68: trend leg at the touch LIVE at HALF size (own hedge, once per side per night) + paper copy at full size + Telegram alert when the touch chance reaches 25 %, 50 % and at the touch"}]}
