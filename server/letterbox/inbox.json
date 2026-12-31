@@ -1,1 +1,1 @@
-{"commands":[{"id":"2026-12-31-s66","t":1798683853,"do":"install","args":["install_s66.sh"],"note":"STAGE 66: skip strikes still under auction; emergency protection also tries nearer strikes; message if it fails"}]}
+{"commands":[{"id":"2026-12-31-ep1","t":1798687114,"do":"tail","args":["earlypaper.csv","80"]},{"id":"2026-12-31-ep2","t":1798687114,"do":"tail","args":["earlypaper.log","60"]},{"id":"2026-12-31-ep3","t":1798687114,"do":"status","args":[]}]}
