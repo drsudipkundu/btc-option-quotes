@@ -15,6 +15,12 @@ E = {"nightlive.py": [
  ('            changed |= self._topup(now, spot, ch, today)\n        if (hm >= 2330 or hm < 1715)',
   '            try:\n                import s67 as S67                  # stage 67: the rest of the 23:30 part, only with a hedge on offer\n                changed |= S67.rest_tick(self, now, spot, ch)\n            except Exception as e:\n                self.log("s67 rest failed: %s" % e)\n            changed |= self._topup(now, spot, ch, today)\n        if (hm >= 2330 or hm < 1715)'),
  ],
+ "nightv7.py": [
+ ('    if time.time() < V.get("try_at", 0) or ind is None or ind.get("hv14") is None:\n        return False\n',
+  '    import s67 as S67                      # stage 67: the unsold rest of the first part is tried on its own\n    room = round(room - S67.held(self), 3)\n    if room < C - 1e-9:\n        return False\n    if time.time() < V.get("try_at", 0) or ind is None or ind.get("hv14") is None:\n        return False\n'),
+ ('    strike = pk["pe_m"] if side == "PE" else pk["ce_m"]\n    o = NL.find(ch, side, strike) if strike not in (0, 9999999) else None\n',
+  '    strike = S67.keep_late(self, side, pk["pe_m"] if side == "PE" else pk["ce_m"])\n    o = NL.find(ch, side, strike) if strike not in (0, 9999999) else None\n'),
+ ],
  "s56.py": [
  ('DEF = dict(on=False, until_hm=230, retry_s=60, procs=["nightlive.py"])\n',
   '# 31-Dec-2026 stage 67 (Sudip 09:37): "sides" = ["PE", "CE"] uses the same rule for the trend CALL. Without the setting: puts only, as before.\n'

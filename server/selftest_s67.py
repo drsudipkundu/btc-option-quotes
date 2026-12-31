@@ -165,6 +165,33 @@ OF._hedge_depth, LV.LiveNight._buy_wings = z_depth, z_wings
 n, cl, msgs, clock, I = pst(0, go=False); OF._hedge_depth, LV.LiveNight._buy_wings = z_depth, z_wings; T(n, cl, clock, 2330, I=I)
 check("R6 plenty of hedge: exactly as without the setting", ce(n) == 0.05 and not bare(n) and not n.S.get("s67r"))
 OF._hedge_depth, LV.LiveNight._buy_wings = z_depth, z_wings; w = json.load(open(os.path.join(TMP, "state", "night_live_cfg.json"))); w["caution"] = 0; jw("night_live_cfg.json", w)
+# ---- 02:30-02:40 (setting until_hm 240)
+def u40():
+    g = json.load(open(os.path.join(TMP, "state", "night_putgap.json"))); g["until_hm"] = 240; jw("night_putgap.json", g)
+    OF._hedge_depth, LV.LiveNight._buy_wings = dep, _w
+def nx(n):
+    due(n)
+    if n.S.get("pg"): n.S["pg"]["next"] = 0
+    if n.S.get("v7"): n.S["v7"]["try_at"] = 0
+def go(n, cl, clock, hms, *a, **k):
+    for hm in hms: nx(n); T(n, cl, clock, hm, *a, **k)
+n, cl, msgs, clock, I = pst(0, go=False); u40(); T(n, cl, clock, 2330, I=I); go(n, cl, clock, (100, 229, 230), I=I); a = ce(n); w = S56.awake(n, clock[0]); D[0] = 500; go(n, cl, clock, (233, 234, 235, 236), I=I); k = [x[0] for x in sold(n, "CE")]
+check("U1 nothing sold in the first half, hedge appears at 02:33: whole night quantity sold and hedged", a == 0 and w and ce(n) == 0.1 and not bare(n), (a, w, sold(n, "CE")))
+n, cl, msgs, clock, I = pst(0, go=False); u40(); T(n, cl, clock, 2330, I=I); f = n.S["pg"]["k0"]; D[0] = 500; go(n, cl, clock, (233, 234, 235, 236), 59500.0, I=I); k = [x[0] for x in sold(n, "CE")]
+check("U2 the same after a BTC fall: no part nearer than the 23:30 choice", ce(n) == 0.1 and min(k) >= f, (f, k))
+n, cl, msgs, clock, I = pst(0, go=False); u40(); T(n, cl, clock, 2330, I=I); go(n, cl, clock, (230, 239, 240), I=I); D[0] = 500; go(n, cl, clock, (241, 245, 300), I=I)
+check("U3 no hedge until 02:40: nothing that night", ce(n) == 0 and not S56.awake(n, clock[0]))
+n, cl, msgs, clock, I = pst(25, go=False); u40(); T(n, cl, clock, 2330, I=I); k0 = n.S["s67r"]["k0"]; D[0] = 500; z = S67.rest_tick; S67.rest_tick = lambda *a: False; go(n, cl, clock, (230,), I=I); S67.rest_tick = z; a = ce(n); go(n, cl, clock, (231, 232, 233), I=I)
+check("U4 25 left of the first part + second half 50 at 02:30: both sold, first rest not nearer, total 100", a == 0.075 and ce(n) == 0.1 and not bare(n) and all(l["strike"] >= k0 for l in n.S["legs"] if l["dir"] == "S" and l["side"] == "CE" and l["id"] >= 0 and round(l["qty"], 3) == 0.025), (a, sold(n, "CE")))
+n, cl, msgs, clock, I = pst(25, go=False); u40(); T(n, cl, clock, 2330, I=I); go(n, cl, clock, (229,), I=I); D[0] = 30; go(n, cl, clock, (230, 231), I=I); a = ce(n); D[0] = 20; go(n, cl, clock, (234, 235), I=I); b = ce(n); D[0] = 500; go(n, cl, clock, (237, 238, 239), I=I)
+check("U5 02:30-02:40 part by part as hedges appear, never above the night quantity", a == 0.055 and b == 0.075 and ce(n) == 0.1 and not bare(n), (a, b, ce(n)))
+n, cl, msgs, clock, I = pst(25, go=False); u40(); T(n, cl, clock, 2330, I=I); go(n, cl, clock, (230, 235, 240), I=I); D[0] = 500; go(n, cl, clock, (241, 242, 250), I=I)
+check("U6 after 02:40 nothing more is sold", ce(n) == 0.025 and n.S["v7"]["dead"] and n.S["s67r"]["done"], ce(n))
+n, cl, msgs, clock, I = pst(25, go=False); u40(); T(n, cl, clock, 2330, I=I); D[0] = 12; z = S67.rest_tick; S67.rest_tick = lambda *a: False; go(n, cl, clock, (30,), 60000 * 1.021, I=I); S67.rest_tick = z; a = ce(n)
+check("U7 2 % move against us: that part of the second half also sold with its hedge", a == 0.037 and not bare(n), (a, sold(n, "CE")))
+n, cl, msgs, clock, I = pst(0, go=False, moved=False); u40(); T(n, cl, clock, 2330, I=I); D[0] = 500; go(n, cl, clock, (235, 236), I=I); check("U8 calm night: hedge at 02:35, sold once", ce(n) == 0.05 and not bare(n), ce(n))
+n, cl, msgs, clock, I = pst(0, go=False, up=True); u40(); T(n, cl, clock, 2330, I=I); D[0] = 500; go(n, cl, clock, (233, 234, 235), I=I); check("U9 put side: same", tot(n) == 0.1, tot(n))
+OF._hedge_depth, LV.LiveNight._buy_wings = z_depth, z_wings
 s54.proc = lambda: "nightv6.py"; n = st()[0]; check("K1 paper copies keep the old rule", ce(n) > 0)
 bad = [r for r in RES if not r[1]]
 print("S67 SELFTEST: %d checks, %d failed" % (len(RES), len(bad))); shutil.rmtree(TMP, ignore_errors=True); sys.exit(1 if bad else 0)

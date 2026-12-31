@@ -6,8 +6,10 @@ Every single sell order of the trend leg goes like this:
      then up to 4 farther strikes (once each);
   4. whatever was sold is hedged AT ONCE, before the next sell order. If the hedge is not complete, no more is sold in this round.
 Part by part (Sudip 31-Dec 11:09 "sell 25 with 25 hedges now, and keep trying for the other 15"): a hedge for a PART of the quantity is enough to start
-(at least part_min = 5 contracts, or all that is left); the rest of the 23:30 part is tried again every minute until 02:30, never at a nearer strike,
-each time only with its own hedge on offer and only when everything sold so far is hedged. On split nights what is still left at 02:30 goes with the second half.
+(at least part_min = 5 contracts, or all that is left); the rest of the 23:30 part is tried again every minute until 02:40, never at a nearer strike,
+each time only with its own hedge on offer and only when everything sold so far is hedged. From 02:30 to 02:40 the second half is sold in the same way beside it (its own strike pick, its own hedges).
+Sudip 31-Dec 11:21: nothing sold at all by 02:30 = the whole night quantity may still be sold until 02:40, with its hedge, never nearer than the 23:30 choice
+(test: selling it at a fresh, nearer strike doubled the worst night, so that is not done).
 Used only where the rule "no sale without protection on offer" is on (state/night_putgap.json, s56.py). Everything else sells as before."""
 import time
 
@@ -57,6 +59,9 @@ def staged(bot, now, spot, key, kind, side, o0, qty, note, late=False):
     P = bot.cfg
     pk, bot._pk67 = getattr(bot, "_pk67", None), None        # set only for the 23:30 sale (s56.block)
     bot._none67 = None
+    _hm = bot.now_fn().hour * 100 + bot.now_fn().minute
+    if pk and 230 <= _hm < 600:                              # first sale only at 02:30 or later: the second half follows at once, never nearer than this
+        bot.S["s67late"] = dict(night=bot.S.get("night"), k0=float(o0["strike"]), side=side)
     want = left = int(round(qty / C))
     if want <= 0:
         return None
@@ -133,6 +138,23 @@ def after_first(bot, p, o):
         S56.again(bot, p, o, txt)
 
 
+def held(bot):
+    """BTC of the first part still being tried on its own (never nearer than its strike): the second half does not count it"""
+    R = bot.S.get("s67r")
+    return round(R["left"] * C, 3) if R and not R.get("done") and R.get("night") == bot.S.get("night") else 0.0
+
+
+def keep_late(bot, side, strike):
+    """second half right after a first sale at 02:30 or later: not nearer than that first strike"""
+    L = bot.S.get("s67late")
+    if not L or L.get("night") != bot.S.get("night") or L.get("side") != side:
+        return strike
+    k0 = float(L["k0"])
+    if strike in (0, 9999999):
+        return k0
+    return max(k0, strike) if side == "CE" else min(k0, strike)
+
+
 def rest_tick(bot, now, spot, ch):
     """one try for the rest of the 23:30 part. Returns True when something changed"""
     import nightlive as NL, nightv7 as NV7, nightlogic as LG, s56 as S56, guard
@@ -150,7 +172,7 @@ def rest_tick(bot, now, spot, ch):
     V = V if V and V.get("night") == S.get("night") and V.get("tag") == R["key"] else None
     c, hm = S56.cfg(), now.hour * 100 + now.minute
     if not (hm >= 2330 or hm < int(c["until_hm"])):
-        return end("time is over; it goes with the 02:30 part" if V and not V.get("dead") else "no hedge or no buyer within the limits until %02d:%02d IST" % (int(c["until_hm"]) // 100, int(c["until_hm"]) % 100))
+        return end("time is over; it goes with the 02:30 part" if V and not V.get("dead") and int(c["until_hm"]) <= 230 else "no hedge or no buyer within the limits until %02d:%02d IST" % (int(c["until_hm"]) // 100, int(c["until_hm"]) % 100))
     if not (S56.on(c) and S56.part(c) and R["side"] in c.get("sides", ["PE"])):
         return end("rule switched off")
     if any(l.get("kind") == "ins" for l in S["legs"]) or S.get("cut_night") == S.get("night"):
