@@ -192,6 +192,14 @@ check("U7 2 % move against us: that part of the second half also sold with its h
 n, cl, msgs, clock, I = pst(0, go=False, moved=False); u40(); T(n, cl, clock, 2330, I=I); D[0] = 500; go(n, cl, clock, (235, 236), I=I); check("U8 calm night: hedge at 02:35, sold once", ce(n) == 0.05 and not bare(n), ce(n))
 n, cl, msgs, clock, I = pst(0, go=False, up=True); u40(); T(n, cl, clock, 2330, I=I); D[0] = 500; go(n, cl, clock, (233, 234, 235), I=I); check("U9 put side: same", tot(n) == 0.1, tot(n))
 OF._hedge_depth, LV.LiveNight._buy_wings = z_depth, z_wings
+# ---- together with the opposite leg's own hedge-first way (oppfirst on, as live)
+jw("night_oppfirst.json", dict(on=True, retry_s=0, until_hm=230, pair=False))
+n, cl, msgs, clock, I = pst(25, hv365=0.3, go=False); OF._hedge_depth = lambda b, sp, leg, m: dep(b, sp, leg, m) if leg["side"] == "CE" else z_depth(b, sp, leg, m)
+T(n, cl, clock, 2330, I=I); ex = [l for l in n.S["legs"] if l["set"] == "extra" and l["dir"] == "S"]
+for hm in (2335, 2345): T(n, cl, clock, hm, I=I)
+ex = sum(l["qty"] for l in n.S["legs"] if l["set"] == "extra" and l["dir"] == "S"); a = ce(n); D[0] = 500; TT(n, cl, clock, 5, I=I)
+check("V1 opposite put sold in its own hedge-first way, trend call part by part beside it", n.S.get("oppf") and abs(ex - 0.05) < 1e-9 and a == 0.025 and ce(n) == 0.05 and not bare(n), (n.S.get("oppf") and n.S["oppf"].get("sold"), ex, a, ce(n)))
+OF._hedge_depth, LV.LiveNight._buy_wings = z_depth, z_wings; jw("night_oppfirst.json", dict(on=False))
 s54.proc = lambda: "nightv6.py"; n = st()[0]; check("K1 paper copies keep the old rule", ce(n) > 0)
 bad = [r for r in RES if not r[1]]
 print("S67 SELFTEST: %d checks, %d failed" % (len(RES), len(bad))); shutil.rmtree(TMP, ignore_errors=True); sys.exit(1 if bad else 0)

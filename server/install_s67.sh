@@ -19,7 +19,7 @@ if [ "$OPEN" != "0" ]; then echo "REFUSED: the live seller has $OPEN open leg(s)
 m() { md5sum $1 | cut -c1-8; }
 for f in nightlive.py nightv7.py s56.py oppfirst.py s66.py state/night_putgap.json; do [ -f $f ] || { echo "REFUSED: $f not found"; exit 1; }; done
 if grep -q "stage 67" s56.py; then echo "already installed"; exit 0; fi
-[ "$(m nightlive.py)" = "85c4868a" ] && [ "$(m nightv7.py)" = "9b12229b" ] && [ "$(m s56.py)" = "cd77be6b" ] && [ "$(m oppfirst.py)" = "b570a277" ] && [ "$(m s66.py)" = "c9ce466f" ] || { echo "REFUSED: files are not the copies this stage was tested on: nightv7 $(m nightv7.py) nightlive $(m nightlive.py) s56 $(m s56.py) oppfirst $(m oppfirst.py) s66 $(m s66.py)"; exit 1; }
+[ "$(m nightlive.py)" = "85c4868a" ] && [ "$(m nightv7.py)" = "b1533d92" ] && [ "$(m s56.py)" = "cd77be6b" ] && [ "$(m oppfirst.py)" = "b570a277" ] && [ "$(m s66.py)" = "c9ce466f" ] || { echo "REFUSED: files are not the copies this stage was tested on: nightv7 $(m nightv7.py) nightlive $(m nightlive.py) s56 $(m s56.py) oppfirst $(m oppfirst.py) s66 $(m s66.py)"; exit 1; }
 for f in nightlive.py nightv7.py s56.py oppfirst.py state/night_putgap.json; do cp -p $f $f.bak1231s67; done
 restore() {
   for f in nightlive.py nightv7.py s56.py oppfirst.py state/night_putgap.json; do cp -p $f.bak1231s67 $f; done
@@ -27,9 +27,9 @@ restore() {
 for f in s67.py s67_patch.py selftest_s67.py; do curl -fsSL https://raw.githubusercontent.com/drsudipkundu/btc-option-quotes/$REF/server/$f -o $f || restore; done
 [ "$(m s67.py)" = "37f7aaf0" ] || { echo "s67.py differs from the tested copy"; restore; }
 [ "$(m s67_patch.py)" = "462c01c9" ] || { echo "s67_patch.py differs from the tested copy"; restore; }
-[ "$(m selftest_s67.py)" = "c4bb2832" ] || { echo "selftest_s67.py differs from the tested copy"; restore; }
+[ "$(m selftest_s67.py)" = "a3f638c8" ] || { echo "selftest_s67.py differs from the tested copy"; restore; }
 ./venv/bin/python s67_patch.py ~/deltabot || { echo "PATCH REFUSED"; restore; }
-[ "$(m nightlive.py)" = "ab44df52" ] && [ "$(m nightv7.py)" = "35814f6e" ] && [ "$(m s56.py)" = "33b062e0" ] && [ "$(m oppfirst.py)" = "556fb761" ] || { echo "patched files differ from the tested copy"; restore; }
+[ "$(m nightlive.py)" = "ab44df52" ] && [ "$(m nightv7.py)" = "a70e41be" ] && [ "$(m s56.py)" = "33b062e0" ] && [ "$(m oppfirst.py)" = "556fb761" ] || { echo "patched files differ from the tested copy"; restore; }
 ./venv/bin/python -m py_compile nightlive.py nightv7.py s56.py oppfirst.py s67.py || restore
 for t in selftest_s67 selftest_s66 selftest_s65 selftest_s63 selftest_s61 selftest_s60 selftest_s59 selftest_tail selftest_smart selftest_touch selftest_s58 selftest_s57 selftest_s56 selftest_s55 selftest_v7 selftest_npair selftest_oppfirst selftest_estop selftest_exitcheap selftest_killv7; do
   if [ -f $t.py ]; then ./venv/bin/python $t.py > logs/$t.txt 2>&1 || { echo "FAILED $t"; grep FAIL logs/$t.txt | head -5; tail -n 5 logs/$t.txt; restore; }; echo "$t: $(tail -n 1 logs/$t.txt | cut -c1-80)"; fi
