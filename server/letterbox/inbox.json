@@ -1,1 +1,1 @@
-{"commands":[{"id":"2026-12-31-s67","t":1798693714,"do":"install","args":["install_s67.sh"],"note":"STAGE 67: no call is sold unless its hedge is on offer within the 50 % limit; looks again every minute until 02:30, never at a nearer strike"}]}
+{"commands":[{"id":"2026-12-31-s67b","t":1798694083,"do":"install","args":["install_s67.sh"],"note":"STAGE 67 CORRECTED (replaces the 10:42 request): hedge checked for every strike before every sell order, hedge bought at once after every sale"}]}
