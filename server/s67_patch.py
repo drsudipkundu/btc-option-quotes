@@ -4,6 +4,10 @@
 import sys, os
 D = sys.argv[1] if len(sys.argv) > 1 else os.path.expanduser("~/deltabot")
 E = {"nightlive.py": [
+ ('    def sell_smart(self, o0, want, side_typ):\n        P, fills, left = self.cfg, [], want\n',
+  '    def sell_smart(self, o0, want, side_typ):\n        if getattr(self, "_st67", None):             # stage 67: one order of a sale that is hedged step by step\n            import s67 as S67\n            return S67.step(self, o0, want)\n        P, fills, left = self.cfg, [], want\n'),
+ ('        if direction == "S" and (self.S.get("halt") or not self.cfg.get("armed")):\n            return None\n        _c58 = S58.ctx(self, set=key, kind=kind)      # stage 58\n',
+  '        if direction == "S" and (self.S.get("halt") or not self.cfg.get("armed")):\n            return None\n        if direction == "S" and not getattr(self, "_st67", None):\n            import s67 as S67\n            if S67.gate(self, key, side):             # stage 67: trend leg - hedge check before every sell order, hedge bought after every fill\n                return S67.staged(self, now, spot, key, kind, side, o, qty, ex_note)\n        _c58 = S58.ctx(self, set=key, kind=kind)      # stage 58\n'),
  ('            o = find(ch, p["side"], strike)\n            if not o or o["bid"] < MIN_BID or self.net_short(p["side"]) > 1e-9:\n',
   '            o = S56.keep(self, ch, p, find(ch, p["side"], strike))   # stage 67: never nearer than the first choice while waiting\n            if not o or o["bid"] < MIN_BID or self.net_short(p["side"]) > 1e-9:\n'),
  ],

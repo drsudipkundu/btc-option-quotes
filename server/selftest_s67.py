@@ -66,6 +66,40 @@ check("I1 far strikes under auction: call waits, sold when they open", a == 0 an
 import oppfirst as OF
 n, cl, msgs, clock, I = st(d=None, go=False); z = OF._hedge_depth; OF._hedge_depth = lambda *a: 1 / 0; T(n, cl, clock, 2330, I=I); OF._hedge_depth = z
 check("J1 the check itself fails: not sold (safe side)", ce(n) == 0 and "check failed" in str(n.S.get("nosale")))
+# ---- smart sell with the hedge in step (s67.py)
+import s67 as S67
+def book(cl, bids=None, asks=None):
+    """bids / asks: function(symbol) -> contracts on offer"""
+    r = cl._http
+    def h(m, p, params=None):
+        z = r(m, p, params); sym = p.split("/")[-1]
+        return {"result": {"buy": [dict(x, size=bids(sym)) for x in z["result"]["buy"] if bids(sym) > 0] if bids else z["result"]["buy"],
+                           "sell": [dict(x, size=asks(sym)) for x in z["result"]["sell"] if asks(sym) > 0] if asks else z["result"]["sell"]}}
+    cl._http = h
+K = lambda sym: float(sym.split("-")[2])
+seq = lambda cl: [("S" if x[1] == "sell" else "B", K(x[0]), x[2]) for x in cl.placed if x[0][0] == "C"]
+n, cl, msgs, clock, I = st(d=None, go=False); book(cl, bids=lambda s: 20); T(n, cl, clock, 2330, I=I); q = seq(cl)
+check("L1 order: sell a part, hedge it, sell the next part, hedge it", ce(n) == 0.05 and not bare(n) and [x[0] for x in q] == ["S", "B"] * (len(q) // 2) and len(q) >= 6 and all(q[i][2] == q[i + 1][2] for i in range(0, len(q), 2)), q)
+n, cl, msgs, clock, I = st(d=None, go=False); book(cl, bids=lambda s: 0 if K(s) == 64000 else 1000, asks=None); T(n, cl, clock, 2330, I=I); q = seq(cl)
+check("L2 first strike has no buyer, farther strike sold only with its own hedge", ce(n) == 0.05 and not bare(n) and q[0][0] == "S" and q[0][1] > 64000 and q[1][0] == "B", (q, [m[:160] for m in msgs][-2:]))
+n, cl, msgs, clock, I = st(d=None, go=False); book(cl, bids=lambda s: 0 if K(s) == 64000 else 1000)
+z = S67.room; S67.room = lambda b, sp, o, kind, m, bid: z(b, sp, o, kind, m, bid) if o["strike"] <= 64000 else 0
+T(n, cl, clock, 2330, I=I); S67.room = z; check("L3 farther strikes have no hedge: nothing sold there, told why", ce(n) == 0 and any("no hedge on offer" in m for m in msgs), (sold(n, "CE"), [m[:120] for m in msgs][-2:]))
+n, cl, msgs, clock, I = st(d=None, go=False); z = S67.room; c0 = [1]
+S67.room = lambda b, sp, o, kind, m, bid: min(m, 20) if o["strike"] == 64000 and c0.pop() else 0
+c0 = [0, 1]; T(n, cl, clock, 2330, I=I); S67.room = z
+check("L4 hedge on offer for 20 contracts only: 20 sold, 20 hedged, rest not sold", ce(n) == 0.02 and not bare(n), (sold(n, "CE"), wings(n)))
+n, cl, msgs, clock, I = st(d=None, go=False); book(cl, bids=lambda s: 20); z = LV.LiveNight._buy_wings; LV.LiveNight._buy_wings = lambda self, *a: None
+T(n, cl, clock, 2330, I=I); LV.LiveNight._buy_wings = z
+check("L5 hedge vanished after the first part: selling stops at once", ce(n) == 0.02 and any("hedge not complete" in m for m in msgs), (sold(n, "CE"), [m[:140] for m in msgs][-2:]))
+n, cl, msgs, clock, I = st(d=None, go=False); w = json.load(open(os.path.join(TMP, "state", "night_live_cfg.json"))); w["polite_s"] = 60; jw("night_live_cfg.json", w); S67.SLICE = 0.01
+hw = []; z = LV.LiveNight._order; LV.LiveNight._order = lambda self, sym, side, m, px, ro, ws: (hw.append((side, K(sym), ws)), z(self, sym, side, m, px, ro, ws))[1]
+S67.SLICE = 15; import s58 as S58; jw("night_s58.json", dict(on=False)); LV.LiveNight._order = lambda self, sym, side, m, px, ro, ws: (hw.append((side, K(sym), ws)), z(self, sym, side, m, px, ro, 0))[1]
+T(n, cl, clock, 2330, I=I); LV.LiveNight._order = z; hs = [x for x in hw if x[1] == 64000 and x[0] == "sell"]
+check("L6 polite offers in 15-second slices (4), then the bids", [x[2] for x in hs[:4]] == [15] * 4 and len(hs) == 5 and ce(n) == 0.05 and not bare(n), hs)
+n, cl, msgs, clock, I = st(hv365=0.3, d=None); check("L7 opposite put sells as before (its own hedge-first way)", tot(n) == 0.05 and cov(n), sold(n))
+n, cl, msgs, clock, I = st(d=None, go=False); book(cl, bids=lambda s: 20 if s[0] == "C" else 100000); T(n, cl, clock, 2330, I=I); T(n, cl, clock, 230, I=I)
+check("L8 second half at 02:30 in the same way, all hedged, night quantity kept", ce(n) == 0.1 and not bare(n), sold(n, "CE"))
 s54.proc = lambda: "nightv6.py"; n = st()[0]; check("K1 paper copies keep the old rule", ce(n) > 0)
 bad = [r for r in RES if not r[1]]
 print("S67 SELFTEST: %d checks, %d failed" % (len(RES), len(bad))); shutil.rmtree(TMP, ignore_errors=True); sys.exit(1 if bad else 0)

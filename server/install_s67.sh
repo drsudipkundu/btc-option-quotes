@@ -1,6 +1,8 @@
 #!/bin/bash
 # 31-Dec-2026 (Sudip 09:37 "Plan it install tonight"): STAGE 67 - no CALL of the trend leg is sold unless its protection is on offer within the
 #  present limit (50 % of the sale price), same as stage 56 does for puts: first sale looks again every minute until 02:30; the 02:30 half until 02:40.
+#  Smart sell of the trend leg: before EVERY sell order the hedge for that very strike is looked up; what is sold is hedged at once, before the next order;
+#  if a hedge is not complete, no more is sold in that round (s67.py).
 #  While it waits, the strike may move farther but never nearer than the 23:30 choice (calls and puts).
 #  A strike under auction does not count as protection. Limits, sizes, strikes and the opposite leg are not changed. Live seller only.
 #  Self-tests first; restores everything on any failure. Refuses 22:30-02:45 IST or with an open night position.
@@ -20,12 +22,13 @@ for f in nightlive.py s56.py oppfirst.py state/night_putgap.json; do cp -p $f $f
 restore() {
   for f in nightlive.py s56.py oppfirst.py state/night_putgap.json; do cp -p $f.bak1231s67 $f; done
   sudo systemctl restart nightlive nightv6; echo "RESTORED the old files - nothing changed"; exit 1; }
-for f in s67_patch.py selftest_s67.py; do curl -fsSL https://raw.githubusercontent.com/drsudipkundu/btc-option-quotes/$REF/server/$f -o $f || restore; done
-[ "$(m s67_patch.py)" = "bd3bd714" ] || { echo "s67_patch.py differs from the tested copy"; restore; }
-[ "$(m selftest_s67.py)" = "7353b2f4" ] || { echo "selftest_s67.py differs from the tested copy"; restore; }
+for f in s67.py s67_patch.py selftest_s67.py; do curl -fsSL https://raw.githubusercontent.com/drsudipkundu/btc-option-quotes/$REF/server/$f -o $f || restore; done
+[ "$(m s67.py)" = "4f97da7a" ] || { echo "s67.py differs from the tested copy"; restore; }
+[ "$(m s67_patch.py)" = "44c358d0" ] || { echo "s67_patch.py differs from the tested copy"; restore; }
+[ "$(m selftest_s67.py)" = "67fc72b8" ] || { echo "selftest_s67.py differs from the tested copy"; restore; }
 ./venv/bin/python s67_patch.py ~/deltabot || { echo "PATCH REFUSED"; restore; }
-[ "$(m nightlive.py)" = "2797fb39" ] && [ "$(m s56.py)" = "60e98174" ] && [ "$(m oppfirst.py)" = "556fb761" ] || { echo "patched files differ from the tested copy"; restore; }
-./venv/bin/python -m py_compile nightlive.py s56.py oppfirst.py || restore
+[ "$(m nightlive.py)" = "fc73f2b6" ] && [ "$(m s56.py)" = "60e98174" ] && [ "$(m oppfirst.py)" = "556fb761" ] || { echo "patched files differ from the tested copy"; restore; }
+./venv/bin/python -m py_compile nightlive.py s56.py oppfirst.py s67.py || restore
 for t in selftest_s67 selftest_s66 selftest_s65 selftest_s63 selftest_s61 selftest_s60 selftest_s59 selftest_tail selftest_smart selftest_touch selftest_s58 selftest_s57 selftest_s56 selftest_s55 selftest_v7 selftest_npair selftest_oppfirst selftest_estop selftest_exitcheap selftest_killv7; do
   if [ -f $t.py ]; then ./venv/bin/python $t.py > logs/$t.txt 2>&1 || { echo "FAILED $t"; grep FAIL logs/$t.txt | head -5; tail -n 5 logs/$t.txt; restore; }; echo "$t: $(tail -n 1 logs/$t.txt | cut -c1-80)"; fi
 done
