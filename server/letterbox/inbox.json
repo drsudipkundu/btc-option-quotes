@@ -1,1 +1,1 @@
-{"commands":[{"id":"2026-12-31-s67e","t":1798699650,"do":"install","args":["install_s67.sh"],"note":"STAGE 67 FINAL, second try (same rules as before; the first try was refused by its own file check, nothing was changed)"}]}
+{"commands":[{"id":"2026-12-31-chk1","t":1798700496,"do":"status","args":[]},{"id":"2026-12-31-chk2","t":1798700496,"do":"tail","args":["nightlive.log","25"]}]}
