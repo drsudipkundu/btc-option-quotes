@@ -100,6 +100,71 @@ check("L6 polite offers in 15-second slices (4), then the bids", [x[2] for x in 
 n, cl, msgs, clock, I = st(hv365=0.3, d=None); check("L7 opposite put sells as before (its own hedge-first way)", tot(n) == 0.05 and cov(n), sold(n))
 n, cl, msgs, clock, I = st(d=None, go=False); book(cl, bids=lambda s: 20 if s[0] == "C" else 100000); T(n, cl, clock, 2330, I=I); T(n, cl, clock, 230, I=I)
 check("L8 second half at 02:30 in the same way, all hedged, night quantity kept", ce(n) == 0.1 and not bare(n), sold(n, "CE"))
+# ---- part by part: a hedge for a part is enough, the rest is tried until 02:30
+D = [0]; z_depth, z_wings = OF._hedge_depth, LV.LiveNight._buy_wings
+def _w(self, now, spot, legs):
+    if legs and legs[0].get("set") == "trend": D[0] -= sum(int(round(l["qty"] * 1000)) for l in legs)
+    return z_wings(self, now, spot, legs)
+def dep(bot, sp, leg, n): return min(n, max(0, D[0]))
+def pst(have, part=True, go=True, **k):
+    OF._hedge_depth, LV.LiveNight._buy_wings = z_depth, z_wings
+    k.setdefault("d", None); r = st(go=False, **k); g = json.load(open(os.path.join(TMP, "state", "night_putgap.json"))); g.update(part=part, part_min=5); jw("night_putgap.json", g)
+    OF._hedge_depth, LV.LiveNight._buy_wings = dep, _w; D[0] = have
+    if go: T(r[0], r[1], r[3], 2330, I=r[4])
+    return r
+def due(n):
+    if n.S.get("s67r"): n.S["s67r"]["next"] = 0
+def TT(n, cl, clock, hm, *a, **k): due(n); T(n, cl, clock, hm, *a, **k)
+n, cl, msgs, clock, I = pst(25); a = ce(n); R = dict(n.S["s67r"])
+check("P1 hedge for 25 of 50: 25 sold with 25 hedges, 25 still being tried", a == 0.025 and not bare(n) and R["left"] == 25 and has("still trying for the other 25"), (a, R))
+TT(n, cl, clock, 2331, I=I); a = ce(n); D[0] = 10; TT(n, cl, clock, 2340, I=I); b = ce(n); D[0] = 500; TT(n, cl, clock, 5, I=I); c = ce(n); TT(n, cl, clock, 10, I=I)
+check("P2 no hedge: nothing; hedge for 10: 10; then the last 15; never more than the first part", (a, b, c, ce(n)) == (0.025, 0.035, 0.05, 0.05) and not bare(n) and n.S["s67r"]["done"] and abs(n.S["v7"]["sold"] - 0.05) < 1e-9, (a, b, c, ce(n), n.S["v7"]["sold"]))
+T(n, cl, clock, 230, I=I); T(n, cl, clock, 233, I=I); check("P3 second half at 02:30 as normal, total = night quantity", ce(n) == 0.1 and not bare(n), ce(n))
+n, cl, msgs, clock, I = pst(25); k0 = n.S["s67r"]["k0"]; D[0] = 500; TT(n, cl, clock, 5, 59800.0, I=I); k = [x[0] for x in sold(n, "CE")]
+check("P4 BTC fell: the rest is never sold at a nearer strike", ce(n) == 0.05 and min(k) >= k0, (k0, k))
+n, cl, msgs, clock, I = pst(25); D[0] = 500; TT(n, cl, clock, 5, 60900.0, I=I); k = [x[0] for x in sold(n, "CE")]
+check("P5 BTC rose: the rest goes to a farther strike", ce(n) == 0.05 and max(k) >= k0 and not bare(n), k)
+n, cl, msgs, clock, I = pst(25)
+for hm in (2345, 100, 229): TT(n, cl, clock, hm, I=I)
+a = ce(n); D[0] = 500; T(n, cl, clock, 230, I=I); T(n, cl, clock, 233, I=I)
+check("P6 no hedge till 02:30: the rest goes with the second half, total = night quantity", a == 0.025 and ce(n) == 0.1 and not bare(n), (a, ce(n)))
+n, cl, msgs, clock, I = pst(25); D[0] = 30; T(n, cl, clock, 230, I=I); a = ce(n); T(n, cl, clock, 233, I=I); b = ce(n); D[0] = 500; T(n, cl, clock, 236, I=I); T(n, cl, clock, 238, I=I)
+check("P7 02:30: hedge for a part, the rest every minute until 02:40", a == 0.055 and b == 0.055 and ce(n) == 0.1 and not bare(n), (a, b, ce(n)))
+n, cl, msgs, clock, I = pst(25, moved=False); a = ce(n); TT(n, cl, clock, 2345, I=I); D[0] = 10; TT(n, cl, clock, 200, I=I); b = ce(n); D[0] = 500; TT(n, cl, clock, 230, I=I); TT(n, cl, clock, 235, I=I)
+check("P8 calm night: same way, ends at 02:30", (a, b, ce(n)) == (0.025, 0.035, 0.035) and n.S["s67r"]["done"], (a, b, ce(n)))
+n, cl, msgs, clock, I = pst(4); a = ce(n); D[0] = 5; n.S["pg"]["next"] = 0; T(n, cl, clock, 2335, I=I)
+check("P9 hedge for less than 5 contracts: waits; 5: starts", a == 0 and ce(n) == 0.005 and not bare(n), (a, ce(n)))
+for nm in ("paused", "loss brake", "halt", "/exit", "/cut", "hedge missing", "caution"):
+    n, cl, msgs, clock, I = pst(25); D[0] = 500
+    if nm == "loss brake": n.S["brake_block_until"] = clock[0].timestamp() + 86400
+    if nm == "halt": n.S["halt"] = "test"
+    if nm == "/exit": n.squareoff(clock[0], cl.spot, cl.chain())
+    if nm == "/cut": n.S["cut_night"] = n.S["night"]
+    if nm == "caution": w = json.load(open(os.path.join(TMP, "state", "night_live_cfg.json"))); w["caution"] = 1; jw("night_live_cfg.json", w)
+    if nm == "hedge missing":
+        z9 = LV.LiveNight._wing_retry; LV.LiveNight._wing_retry = lambda *a: False
+        for l in n.S["legs"]:
+            if l.get("kind") == "wing" and l["side"] == "CE": l["closed"] = True
+    a = ce(n); TT(n, cl, clock, 10, I=I, stopped=(nm == "paused")); check("Q %s: no more sold" % nm, ce(n) == a and a in (0, 0.025) and (a or nm == "/exit"), (a, ce(n)))
+    if nm == "hedge missing": LV.LiveNight._wing_retry = z9
+n, cl, msgs, clock, I = pst(25); n.save(); D[0] = 500
+n = LV.LiveNight(cl, 0.05, lambda s, b="": None, lambda *a: None, sleep=lambda s: None, now_fn=lambda: clock[0]); TT(n, cl, clock, 15, I=I); TT(n, cl, clock, 20, I=I)
+check("R1 bot restarted in between: the rest sold once, protected", ce(n) == 0.05 and not bare(n), ce(n))
+n, cl, msgs, clock, I = pst(50, go=False); z = S67.room; S67.room = lambda *a: 0; T(n, cl, clock, 2330, I=I); a = ce(n); S67.room = z; w8 = S56.waiting(n, clock[0]); n.S["pg"]["next"] = 0; T(n, cl, clock, 5, I=I)
+check("R2 hedge gone at the last moment, nothing sold: waits again, sold at 00:05", a == 0 and w8 and ce(n) == 0.05 and not bare(n) and n.S["v7"]["sold"] == 0.05, (a, w8, ce(n)))
+n, cl, msgs, clock, I = pst(0, go=False); D[0] = 50; S67.room = lambda *a: 0
+for i in range(9):
+    if n.S.get("pg"): n.S["pg"]["next"] = 0
+    T(n, cl, clock, 2331 + i, I=I)
+S67.room = z; check("R3 this repeats at most 5 times", n.S["pg"]["dead"] and n.S["pg"]["back"] == 6 and ce(n) == 0, n.S["pg"].get("back"))
+n, cl, msgs, clock, I = pst(25, moved=False); n.S["legs"].append(dict([l for l in n.S["legs"] if l["dir"] == "S" and l["side"] == "CE"][0], id=900, qty=0.02, closed=True)); D[0] = 500; TT(n, cl, clock, 5, I=I)
+check("R7 calm night, 20 contracts confirmed late by Delta: only the missing 5 are sold", ce(n) == 0.05, ce(n))
+n, cl, msgs, clock, I = pst(25, d=None, up=True); a = tot(n); D[0] = 500; TT(n, cl, clock, 5, I=I); check("R4 put side: same", a == 0.025 and tot(n) == 0.05, (a, tot(n)))
+n, cl, msgs, clock, I = pst(25, part=False); check("R5 setting off: whole hedge needed", ce(n) == 0 and not n.S.get("s67r"))
+OF._hedge_depth, LV.LiveNight._buy_wings = z_depth, z_wings
+n, cl, msgs, clock, I = pst(0, go=False); OF._hedge_depth, LV.LiveNight._buy_wings = z_depth, z_wings; T(n, cl, clock, 2330, I=I)
+check("R6 plenty of hedge: exactly as without the setting", ce(n) == 0.05 and not bare(n) and not n.S.get("s67r"))
+OF._hedge_depth, LV.LiveNight._buy_wings = z_depth, z_wings; w = json.load(open(os.path.join(TMP, "state", "night_live_cfg.json"))); w["caution"] = 0; jw("night_live_cfg.json", w)
 s54.proc = lambda: "nightv6.py"; n = st()[0]; check("K1 paper copies keep the old rule", ce(n) > 0)
 bad = [r for r in RES if not r[1]]
 print("S67 SELFTEST: %d checks, %d failed" % (len(RES), len(bad))); shutil.rmtree(TMP, ignore_errors=True); sys.exit(1 if bad else 0)

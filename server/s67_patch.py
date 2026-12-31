@@ -10,12 +10,35 @@ E = {"nightlive.py": [
   '        if direction == "S" and (self.S.get("halt") or not self.cfg.get("armed")):\n            return None\n        if direction == "S" and not getattr(self, "_st67", None):\n            import s67 as S67\n            if S67.gate(self, key, side):             # stage 67: trend leg - hedge check before every sell order, hedge bought after every fill\n                return S67.staged(self, now, spot, key, kind, side, o, qty, ex_note)\n        _c58 = S58.ctx(self, set=key, kind=kind)      # stage 58\n'),
  ('            o = find(ch, p["side"], strike)\n            if not o or o["bid"] < MIN_BID or self.net_short(p["side"]) > 1e-9:\n',
   '            o = S56.keep(self, ch, p, find(ch, p["side"], strike))   # stage 67: never nearer than the first choice while waiting\n            if not o or o["bid"] < MIN_BID or self.net_short(p["side"]) > 1e-9:\n'),
+ ('            NV7.first_sale(self, now, spot, ch, ind, p, o, rq, rnote)\n',
+  '            NV7.first_sale(self, now, spot, ch, ind, p, o, rq, rnote)\n            import s67 as S67\n            S67.after_first(self, p, o)                   # stage 67: nothing sold because the hedge went away -> wait again\n'),
+ ('            changed |= self._topup(now, spot, ch, today)\n        if (hm >= 2330 or hm < 1715)',
+  '            try:\n                import s67 as S67                  # stage 67: the rest of the 23:30 part, only with a hedge on offer\n                changed |= S67.rest_tick(self, now, spot, ch)\n            except Exception as e:\n                self.log("s67 rest failed: %s" % e)\n            changed |= self._topup(now, spot, ch, today)\n        if (hm >= 2330 or hm < 1715)'),
  ],
  "s56.py": [
  ('DEF = dict(on=False, until_hm=230, retry_s=60, procs=["nightlive.py"])\n',
   '# 31-Dec-2026 stage 67 (Sudip 09:37): "sides" = ["PE", "CE"] uses the same rule for the trend CALL. Without the setting: puts only, as before.\n'
-  'DEF = dict(on=False, until_hm=230, retry_s=60, procs=["nightlive.py"], sides=["PE"])\n'),
+  'DEF = dict(on=False, until_hm=230, retry_s=60, procs=["nightlive.py"], sides=["PE"], part=False, part_min=5)\n'),
+ ('        have = OF._hedge_depth(bot, spot, leg, n)\n        if have >= n:\n            return True, ""\n',
+  '        have = OF._hedge_depth(bot, spot, leg, n)\n        if have >= n or (part() and have >= min(n, part_min())):   # stage 67: a hedge for a part is enough, only that part is sold\n            return True, ""\n'),
+ ('    good, why = ok(bot, spot, o, q, p.get("kind") or "main")\n    if good:\n', '    good, why = ok(bot, spot, o, q, p.get("kind") or "main")\n    if good:\n        bot._pk67 = p.get("pk")\n'),
  ('def block(bot, now, spot, p, o):\n',
+  'def part(c=None):\n    c = cfg() if c is None else c\n    return bool(c.get("part"))\n\n\n'
+  'def part_min():\n    c = cfg()\n    return max(1, int(c.get("part_min") or 1)) if part(c) else 1\n\n\n'
+  'def again(bot, p, o, why):\n'
+  '    """stage 67: the hedge went away in the last moment and nothing was sold: back to waiting (at most 5 times a night)"""\n'
+  '    S, g = bot.S, _pg(bot)\n'
+  '    if g is None:\n'
+  '        g = S["pg"] = dict(night=S.get("night"), p=dict(p), tries=0, dead=False, k0=float(o["strike"]))\n'
+  '    g["back"] = g.get("back", 0) + 1\n'
+  '    if g["back"] > 5 or g.get("dead"):\n'
+  '        g["dead"], g["why"] = True, "hedge went away 5 times"\n'
+  '    else:\n'
+  '        S["fired"] = [x for x in S["fired"] if x != p["key"]]\n'
+  '        if (S.get("v7") or {}).get("night") == S.get("night"):\n'
+  '            S["v7"] = None\n'
+  '        g.update(why=why, next=time.time() + float(cfg()["retry_s"])); g.pop("sold_after_wait", None)\n'
+  '    bot.save()\n\n\n'
   'def keep(bot, ch, p, o):\n'
   '    """stage 67: while a trend sale waits for protection, the strike may move farther but never nearer than the first choice of tonight"""\n'
   '    try:\n'
