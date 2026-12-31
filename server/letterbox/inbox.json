@@ -1,1 +1,1 @@
-{"commands":[{"id":"2026-12-31-ep1","t":1798687114,"do":"tail","args":["earlypaper.csv","80"]},{"id":"2026-12-31-ep2","t":1798687114,"do":"tail","args":["earlypaper.log","60"]},{"id":"2026-12-31-ep3","t":1798687114,"do":"status","args":[]}]}
+{"commands":[{"id":"2026-12-31-s67","t":1798693714,"do":"install","args":["install_s67.sh"],"note":"STAGE 67: no call is sold unless its hedge is on offer within the 50 % limit; looks again every minute until 02:30, never at a nearer strike"}]}
