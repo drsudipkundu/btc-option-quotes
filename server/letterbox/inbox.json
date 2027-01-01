@@ -69,6 +69,15 @@
     "install_s70d.sh"
    ],
    "note": "STAGE 70 complete (replaces the earlier stage 70 requests): trend leg waits for the slowdown, stays armed, quantity by open loss at most half and cut to the room of the size limits; size limits raised to fit the full stack: bought per night 26 -> 36 x base, open total 50 -> 56 x base"
+  },
+  {
+   "id": "2027-01-01-s70e",
+   "t": 1798794093,
+   "do": "install",
+   "args": [
+    "install_s70e.sh"
+   ],
+   "note": "STAGE 70 CORRECTED COPY (the 14:01 install failed: my price reader never ended). It stops any left-over check still running, puts the stage 68 file back, then installs: trend leg waits for the slowdown, stays armed, quantity by open loss at most half, cut to the room of the size limits; bought per night 26 -> 36 x base, open total 50 -> 56 x base. Restarts the bot."
   }
  ]
 }

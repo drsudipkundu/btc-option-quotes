@@ -60,9 +60,11 @@ def _tell(bot, d, key, title, body):
 def candles(t0, t1):
     """1-minute BTCUSD candles [{time, high, low}] from t0 to t1 (seconds). Read-only price request."""
     import delta_api as d
-    out, a = {}, int(t0)
-    while a < t1:
-        b = min(int(t1), a + 600 * 60)
+    out, a, t1 = {}, int(t0), int(t1) + 1
+    for _ in range(8):                                   # at most 8 requests of 10 hours each; never an endless loop
+        if a >= t1:
+            break
+        b = min(t1, a + 600 * 60)
         for x in d.public("/v2/history/candles", {"resolution": "1m", "symbol": "BTCUSD", "start": a, "end": b}).get("result") or []:
             out[int(x["time"])] = dict(time=int(x["time"]), high=float(x["high"]), low=float(x["low"]))
         a = b

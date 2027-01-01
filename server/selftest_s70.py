@@ -122,6 +122,18 @@ check("I3 no room at all: no trend leg, told once", tls(n) == [] and n.S["tleg"]
 if keep is None: os.remove(L0)
 else: open(L0, "w").write(keep)
 S68.candles, S68.open_loss, S68.hedge_ask = zc, zl, zh
+import types, time as _t
+calls = []
+fake = types.ModuleType("delta_api")
+def _pub(path, params=None):
+    calls.append(dict(params)); assert len(calls) < 50, "endless loop"
+    return {"result": [dict(time=x, high=1.0, low=1.0) for x in range(int(params["start"]) // 60 * 60, int(params["end"]), 60)][::-1]}
+fake.public = _pub; zmod = sys.modules.get("delta_api"); sys.modules["delta_api"] = fake
+tn = _t.time(); c1 = S68.candles(tn - 7200.25, tn); n1 = len(calls); calls.clear(); c2 = S68.candles(tn - 18 * 3600.5, tn + 0.75); n2 = len(calls); calls.clear(); c3 = S68.candles(tn, tn - 5); n3 = len(calls)
+if zmod is not None: sys.modules["delta_api"] = zmod
+else: sys.modules.pop("delta_api", None)
+check("H0 the real price reader ENDS with times that are not whole seconds: 2 hours = 1 request, 18 hours = 2 requests, nothing to read = 0", (n1, n2, n3) == (1, 2, 0) and 119 <= len(c1) <= 122 and 1079 <= len(c2) <= 1082 and c1 == sorted(c1, key=lambda x: x["time"]), (n1, n2, n3, len(c1), len(c2)))
+ok_, txt_ = S68.slowed(tn, tn - 7200.3, True, 30) if False else (True, "")
 import inspect; csrc = inspect.getsource(S68.candles)
 check("H1 the price request is read-only (GET candles), no order call in it", "history/candles" in csrc and "public(" in csrc and "_p(" not in csrc and "order" not in csrc)
 bad = sum(1 for r in RES if not (r[1] if isinstance(r, (tuple, list)) else r))
