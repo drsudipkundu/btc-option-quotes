@@ -1,20 +1,29 @@
-"""STAGE 68 (31-Dec-2026, Sudip 14:32 "Paper plus half size live"): TREND LEG at the touch, HALF size.
-When BTC is at or beyond a strike sold by tonight's night sale (main leg or opposite leg), the bot sells ONE more option on that side:
- - strike: `k` (1.5) x the expected move for the time left beyond BTC (about 13 % chance of being touched by the bell-curve formula), first of the
-   next 3 listed strikes; always farther than everything sold on that side, never a strike we hold as protection, bid 10 USD or more;
- - quantity: `f` (0.5) x the open quantity of the touched side's night sale;
+"""STAGE 68 + 70: the TREND LEG, HALF size, own hedge.
+Stage 68 (31-Dec-2026): when BTC is at or beyond a strike sold by tonight's night sale (main leg or opposite leg), the bot sells ONE more option on that side:
+ - strike: `k` (1.5) x the expected move for the time left beyond BTC, first of the next 3 listed strikes; always farther than everything sold on
+   that side, never a strike we hold as protection, bid 10 USD or more;
+ - quantity: at most `f` (0.5) x the open quantity of the touched side's night sale;
  - sold the stage 67 way: only with its own hedge on offer (50 % limit, MIX distance), part by part, hedge bought at once after every sale;
- - tried every `retry_s` (5 min) while BTC is still at or beyond the sold strike; once per side per night; not in the last `min_left_s` (20 min).
+ - tried every `retry_s` (5 min); once per side per night; not in the last `min_left_s` (20 min).
+Stage 70 (1-Jan-2027, Sudip "Option a"; switched on by the settings slow_n / lat / dyn, without them the bot is stage 68 exactly):
+ - WAIT FOR THE SLOWDOWN (`slow_n` = 30): after the touch nothing is sold until BTC has made NO NEW HIGH (call side) / NO NEW LOW (put side) for
+   slow_n minutes, measured on 1-minute prices since the night sale. Prices not readable = no sale.
+ - STAYS ARMED (`lat` = 0.5): once touched, the sale may also come after BTC has gone back inside, as long as the chance of touching the sold
+   strike again in the time left is `lat` or more. No time limit.
+ - QUANTITY (`dyn`): only as much as recovers the open loss of that side's night sale (cost to close it now - premium received - gain on its hedge)
+   from the trend leg's net premium (its bid - its hedge's ask), never more than `f` x the open quantity. No open loss = no trend leg.
 Nothing is sold in a halt, pause, loss-brake block, after a /cut, after emergency protection was bought on that side, or while an earlier sale on
 that side is not fully hedged. Size limits (guard) apply.
-Test 31-Dec (Rs per 0.01 BTC a year, now -> half size): real 2,152 -> 2,092, Deribit 5,628 -> 5,174 (worst night -1,148 -> -1,561), model 7,522 -> 7,391;
-recorded Delta quotes Oct-Dec 2026: 3 sales, 3 wins. Sudip's decision: live at half size, paper copy at full size beside it.
-Switch (read every time, no restart): state/night_tleg.json {"on": true, "k": 1.5, "f": 0.5}; "on": false or no file = stage 67 exactly."""
+Tests 1-Jan-2027 (Rs per 0.01 BTC a year, the trend leg alone, at the touch -> after the slowdown): real -59 -> +97, Deribit -454 -> +82, model -130 -> +53;
+trend legs lost 5 of 16 -> 0 of 16, 19 of 68 -> 3 of 57, 13 of 40 -> 1 of 31. Invented markets disagree (worse in 5 of 8): live at half size, the old
+rule stays on paper (trendpaper.py rule T), review after 5 live sales.
+Switch (read every time, no restart): state/night_tleg.json {"on": true, "k": 1.5, "f": 0.5, "slow_n": 30, "lat": 0.5, "dyn": true};
+"on": false or no file = stage 67 exactly; without slow_n / lat / dyn = stage 68 exactly."""
 import os, json, time, math
 C = 0.001
 HOME = os.environ.get("BOT_HOME", os.path.expanduser("~/deltabot"))
 CF = os.path.join(HOME, "state", "night_tleg.json")
-DEF = dict(on=False, k=1.5, f=0.5, min_left_s=1200, retry_s=300, procs=["nightlive.py"])
+DEF = dict(on=False, k=1.5, f=0.5, min_left_s=1200, retry_s=300, procs=["nightlive.py"], slow_n=0, lat=None, dyn=False)
 SRC = ("main", "quiet", "extra")
 
 
@@ -46,6 +55,76 @@ def _tell(bot, d, key, title, body):
         bot.notify("%s %s" % (bot.lab, title), body)
 
 
+def candles(t0, t1):
+    """1-minute BTCUSD candles [{time, high, low}] from t0 to t1 (seconds). Read-only price request."""
+    import delta_api as d
+    out, a = {}, int(t0)
+    while a < t1:
+        b = min(int(t1), a + 600 * 60)
+        for x in d.public("/v2/history/candles", {"resolution": "1m", "symbol": "BTCUSD", "start": a, "end": b}).get("result") or []:
+            out[int(x["time"])] = dict(time=int(x["time"]), high=float(x["high"]), low=float(x["low"]))
+        a = b
+    return [out[k] for k in sorted(out)]
+
+
+def _ts(l, dflt):
+    try:
+        import datetime as _dt
+        return _dt.datetime.fromisoformat(str(l.get("t"))).timestamp()
+    except Exception:
+        return dflt
+
+
+def slowed(now_ts, t0, ce, n_min):
+    """(True / False / None, text). True = no new high (ce) / low in the last n_min minutes compared with everything since t0. None = cannot tell"""
+    cut = now_ts - n_min * 60.0
+    if cut - t0 < 60:
+        return None, "the night sale is less than %d minutes old" % n_min
+    cs = candles(t0, now_ts)
+    old = [c for c in cs if c["time"] + 60 <= cut]
+    rec = [c for c in cs if c["time"] + 60 > cut]
+    if not old or len(rec) < max(3, n_min // 2) or now_ts - max(c["time"] for c in rec) > 300:
+        return None, "the 1-minute prices are not complete"
+    if ce:
+        a, b = max(c["high"] for c in rec), max(c["high"] for c in old)
+        return a <= b, "highest %.0f in the last %d minutes, %.0f before" % (a, n_min, b)
+    a, b = min(c["low"] for c in rec), min(c["low"] for c in old)
+    return a >= b, "lowest %.0f in the last %d minutes, %.0f before" % (a, n_min, b)
+
+
+def chance(K, spot, hv, left, ce):
+    if (spot >= K) if ce else (spot <= K):
+        return 1.0
+    z = abs(math.log(K / spot)) / max(hv * math.sqrt(max(left, 1.0) / 31536000.0), 1e-9)
+    return math.erfc(z / math.sqrt(2))
+
+
+def open_loss(bot, ch, op, src):
+    """USD it costs to close the side's night sale now, minus the premium received, minus the gain on its hedges. None = a price is missing"""
+    by = {x["sym"]: x for x in ch}
+    v = 0.0
+    for l in src:
+        a = float((by.get(l["sym"]) or {}).get("ask") or 0)
+        if a <= 0:
+            return None
+        v += (a - float(l["entry"])) * l["qty"]
+        for w in op:
+            if w.get("kind") == "wing" and w.get("cover") == l["id"]:
+                v -= (float((by.get(w["sym"]) or {}).get("bid") or 0) - float(w["entry"])) * w["qty"]
+    return v
+
+
+def hedge_ask(bot, spot, o, q):
+    """ask of the hedge this trend leg would get (MIX distance). None = not readable"""
+    import wingmix
+    leg = dict(id=-1, side=o["typ"], sym=o["sym"], strike=o["strike"], qty=q * C, entry=float(o.get("bid") or 0), dir="S", kind="tleg")
+    w = wingmix.pick_w(bot, leg, spot, float(bot.cfg.get("wing") or 0))
+    for x in bot._wing_cands_raw(leg, spot, w):
+        if float(x.get("ask") or 0) > 0:
+            return float(x["ask"])
+    return None
+
+
 def tick(bot, now, spot, ch, ind):
     c = cfg()
     if not on(c):
@@ -70,7 +149,14 @@ def tick(bot, now, spot, ch, ind):
         if not src:
             continue
         K0 = min(l["strike"] for l in src) if ce else max(l["strike"] for l in src)
-        if not ((spot >= K0) if ce else (spot <= K0)):
+        at = (spot >= K0) if ce else (spot <= K0)
+        if at and not d.get("touch"):
+            d["touch"] = now.isoformat(); changed = True
+        lat = c.get("lat")
+        if lat is not None and d.get("touch"):
+            if chance(K0, spot, hv, left, ce) < float(lat) - 1e-9:
+                continue                                     # stage 70: touched earlier, but BTC has gone too far back inside
+        elif not at:
             continue                                         # only while BTC is at or beyond the sold strike
         name = "call" if ce else "put"
         if any(l.get("kind") == "ins" and l["side"] == side for l in op):
@@ -87,6 +173,18 @@ def tick(bot, now, spot, ch, ind):
         if not NV7._hedged(bot, dict(side=side)):
             _tell(bot, d, "hw", "trend leg waits", "BTC %.0f is at the sold %s %d, but an earlier sale on this side is not fully hedged yet: no trend leg until it is" % (spot, name, K0))
             continue
+        n_slow = int(c.get("slow_n") or 0)
+        if n_slow > 0:                                       # stage 70: wait until BTC has stopped making new highs / lows
+            try:
+                ok_s, txt = slowed(now.timestamp(), min(_ts(l, now.timestamp()) for l in src), ce, n_slow)
+            except Exception as e:
+                ok_s, txt = None, "prices not readable (%s)" % type(e).__name__
+            d["slow"] = txt
+            if not ok_s:
+                _tell(bot, d, "s%s" % ("f" if ok_s is False else "n"), "trend leg waits for the slowdown",
+                      "BTC %.0f has touched the sold %s %d. No trend leg until BTC makes no new %s for %d minutes (%s). Looking again every %d minutes." % (
+                          spot, name, K0, "high" if ce else "low", n_slow, txt, int(float(c["retry_s"]) / 60)))
+                continue
         tg = spot * math.exp((1 if ce else -1) * float(c["k"]) * hv * math.sqrt(left / 31536000.0))
         held = {float(l["strike"]) for l in op if l["side"] == side}
         sold_all = [float(l["strike"]) for l in op if l["dir"] == "S" and l["side"] == side and l.get("kind") not in ("ins", "wing")]
@@ -107,6 +205,20 @@ def tick(bot, now, spot, ch, ind):
         if o is None:
             _tell(bot, d, "w", "trend leg not sold yet", "BTC %.0f is at the sold %s %d. %s. Looking again every %d minutes while BTC stays there." % (spot, name, K0, why, int(float(c["retry_s"]) / 60)))
             continue
+        qcap, dtxt = q, ""
+        if c.get("dyn"):                                     # stage 70: only as much as recovers the open loss of this side, at most the limit
+            try:
+                loss = open_loss(bot, ch, op, src); ha = hedge_ask(bot, spot, o, q)
+            except Exception as e:
+                loss, ha = None, None; bot.log("s70 quantity check failed: %s" % e)
+            if loss is not None and ha is not None:
+                net = float(o.get("bid") or 0) - ha
+                if loss <= 0:
+                    d.update(done=True, why="no open loss on the %s side to recover (%.2f USD)" % (name, loss)); bot.notify("%s trend leg not needed" % bot.lab, d["why"]); bot.save(); changed = True
+                    continue
+                if net > 0:
+                    q = max(1, min(qcap, int(math.ceil(loss / net / C - 1e-9))))
+                dtxt = " Open loss of the side %.2f USD, net premium %.1f USD: %d contracts would recover it, limit %d." % (loss, net, int(math.ceil(loss / net / C - 1e-9)) if net > 0 else 0, qcap)
         try:
             guard.check_order(o["sym"], "sell", round(q * C, 3), False, bot.cl.positions())
         except guard.LimitBreach as e:
@@ -121,7 +233,7 @@ def tick(bot, now, spot, ch, ind):
         if got:
             d.update(done=True, sold=round(got * C, 3), sym=o["sym"], spot=round(spot, 1))
             bot.notify("%s TREND LEG sold %s %d contracts" % (bot.lab, o["sym"], got),
-                       "BTC %.0f reached the sold %s %d with %.1f hours left. Half size: %d of %d contracts wanted; strike %.1f %% from BTC; sold only with its own hedge." % (
-                           spot, name, K0, left / 3600.0, got, q, abs(o["strike"] / spot - 1) * 100))
+                       "BTC %.0f, sold %s %d was touched, %.1f hours left. %d of %d contracts wanted; strike %.1f %% from BTC; sold only with its own hedge.%s%s" % (
+                           spot, name, K0, left / 3600.0, got, q, abs(o["strike"] / spot - 1) * 100, (" Slowdown: %s." % d.get("slow")) if d.get("slow") else "", dtxt))
         bot.save()
     return changed

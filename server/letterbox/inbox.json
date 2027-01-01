@@ -42,6 +42,15 @@
     "install_s69.sh"
    ],
    "note": "STAGE 69 (sent again): AUCTION WATCH, alert only. Telegram message when a BTC strike of tonight appears in auction or is newly listed, with mark price, fair price from nearby strikes and buy/sell limits. No bot file changes, no orders."
+  },
+  {
+   "id": "2027-01-01-s70",
+   "t": 1798790039,
+   "do": "install",
+   "args": [
+    "install_s70.sh"
+   ],
+   "note": "STAGE 70: trend leg waits for the slowdown (no new high/low for 30 min after the touch), stays armed while the touch chance is 50 % or more, quantity only what recovers the side's open loss and at most half; hedge at once as before; old rule stays on paper"
   }
  ]
 }
