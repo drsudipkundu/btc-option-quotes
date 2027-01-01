@@ -62,13 +62,13 @@
    "note": "STAGE 70 (final copy, replaces the earlier request): trend leg waits for the slowdown (no new high/low for 30 min after the touch), stays armed while the touch chance is 50 % or more, quantity = what recovers the side's open loss, at most half, and cut to the room the size limits leave; hedge at once as before; old rule stays on paper"
   },
   {
-   "id": "2027-01-01-s70c",
-   "t": 1798791191,
+   "id": "2027-01-01-s70d",
+   "t": 1798791223,
    "do": "install",
    "args": [
-    "install_s70c.sh"
+    "install_s70d.sh"
    ],
-   "note": "STAGE 70 complete (replaces the two earlier stage 70 requests): trend leg waits for the slowdown, stays armed, quantity by open loss at most half and cut to the room of the size limits; size limits raised to fit the full stack: bought per night 26 -> 36 x base, open total 50 -> 56 x base"
+   "note": "STAGE 70 complete (replaces the earlier stage 70 requests): trend leg waits for the slowdown, stays armed, quantity by open loss at most half and cut to the room of the size limits; size limits raised to fit the full stack: bought per night 26 -> 36 x base, open total 50 -> 56 x base"
   }
  ]
 }
