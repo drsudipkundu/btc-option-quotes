@@ -100,6 +100,27 @@ n, cl, msgs, clock, I = ts(cfgk=NEW); S68.candles = mk(64150.0, 64050.0); TT(n, 
 check("G3 bot restarted after the sale: not sold again", tls(n) == b and len(b) == 1, tls(n))
 n, cl, msgs, clock, I = ts(cfgk=NEW); S68.candles = mk(64000.0, 64150.0); TT(n, cl, clock, 105, 64100.0, I=I); n.save(); n = LV.LiveNight(cl, 0.05, lambda s, b="": None, lambda *a: None, sleep=lambda s: None, now_fn=lambda: clock[0]); S68.candles = mk(64150.0, 64050.0); TT(n, cl, clock, 145, 63950.0, I=I)
 check("G4 bot restarted while waiting: the touch is remembered, sold after the slowdown", len(tls(n)) == 1, tls(n))
+import guard as G_
+def lims(**k):
+    p = os.path.join(TMP, "state", "limits.json"); d = json.load(open(p)) if os.path.exists(p) else {}; d.update(k); json.dump(d, open(p, "w"))
+L0 = os.path.join(TMP, "state", "limits.json"); keep = open(L0).read() if os.path.exists(L0) else None
+S68.candles = mk(64150.0, 64050.0)
+n, cl, msgs, clock, I = ts(cfgk=dict(NEW, f=4.0)); TT(n, cl, clock, 100, 63900.0, I=I); lims(max_order_btc=0.1); r0, t0 = S68.limit_room(n); TT(n, cl, clock, 105, 64100.0, I=I); x = tls(n)
+check("I1 a high limit (4 x) later: cut to the room the size limits leave (per-order limit 0.1 BTC), sold and hedged, not refused", r0 == 100 and "per-order" in t0 and len(x) == 1 and abs(x[0][1] - 0.1) < 1e-9 and abs(tw(n)[0][1] - 0.1) < 1e-9 and not any("trend leg not sold" in m for m in msgs), (r0, t0, x, tw(n)))
+open(L0, "w").write(keep) if keep is not None else os.remove(L0)
+n, cl, msgs, clock, I = ts(cfgk=NEW); q = n.S.get("qcap") or {}; lims(max_sold_night_btc=round(float(q.get("sold", 0)) + 0.004, 3)); r1, t1 = S68.limit_room(n)
+lims(max_sold_night_btc=99.0, max_bought_night_btc=round(float(q.get("bought", 0)) + 0.007, 3)); r2, t2 = S68.limit_room(n)
+pos = G_.open_btc(cl.positions()); lims(max_bought_night_btc=99.0, max_open_btc=round(pos + 0.012, 3)); r3, t3 = S68.limit_room(n)
+check("I2 room under each limit: 4 left to sell tonight, 7 left to buy tonight, open total counts sold + hedge (0.012 -> 6)", (r1, r2, r3) == (4, 7, 6) and "sold-per-night" in t1 and "bought-per-night" in t2 and "open-total" in t3, (r1, t1, r2, t2, r3, t3))
+open(L0, "w").write(keep) if keep is not None else os.remove(L0)
+zr = S68.limit_room; S68.limit_room = lambda bot: (4, "test limit, 0.004 BTC left"); n, cl, msgs, clock, I = ts(cfgk=NEW); TT(n, cl, clock, 105, 64100.0, I=I); S68.limit_room = zr
+check("I2b room for 4 contracts: 4 sold and hedged", [q for k, q in tls(n)] == [0.004] and tw(n)[0][1] == 0.004, (tls(n), tw(n)))
+zr = S68.limit_room; S68.limit_room = lambda bot: (None, ""); n, cl, msgs, clock, I = ts(cfgk=NEW); TT(n, cl, clock, 105, 64100.0, I=I); S68.limit_room = zr
+check("I2c limits not readable: as before (the guard decides)", len(tls(n)) == 1, tls(n))
+n, cl, msgs, clock, I = ts(cfgk=NEW); q = n.S.get("qcap") or {}; lims(max_sold_night_btc=round(float(q.get("sold", 0)), 3)); TT(n, cl, clock, 105, 64100.0, I=I); TT(n, cl, clock, 110, 64100.0, I=I)
+check("I3 no room at all: no trend leg, told once", tls(n) == [] and n.S["tleg"]["CE"].get("done") and sum("leave no room" in m for m in msgs) == 1, tls(n))
+if keep is None: os.remove(L0)
+else: open(L0, "w").write(keep)
 S68.candles, S68.open_loss, S68.hedge_ask = zc, zl, zh
 import inspect; csrc = inspect.getsource(S68.candles)
 check("H1 the price request is read-only (GET candles), no order call in it", "history/candles" in csrc and "public(" in csrc and "_p(" not in csrc and "order" not in csrc)

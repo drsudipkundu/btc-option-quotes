@@ -10,6 +10,8 @@ Stage 70 (1-Jan-2027, Sudip "Option a"; switched on by the settings slow_n / lat
    slow_n minutes, measured on 1-minute prices since the night sale. Prices not readable = no sale.
  - STAYS ARMED (`lat` = 0.5): once touched, the sale may also come after BTC has gone back inside, as long as the chance of touching the sold
    strike again in the time left is `lat` or more. No time limit.
+ - SIZE LIMITS: the quantity is cut to what state/limits.json still leaves (per order, open total, sold and bought per night; all multiples of the
+   base), so a higher `f` later is never refused as a whole; less than 1 contract of room = no trend leg.
  - QUANTITY (`dyn`): only as much as recovers the open loss of that side's night sale (cost to close it now - premium received - gain on its hedge)
    from the trend leg's net premium (its bid - its hedge's ask), never more than `f` x the open quantity. No open loss = no trend leg.
 Nothing is sold in a halt, pause, loss-brake block, after a /cut, after emergency protection was bought on that side, or while an earlier sale on
@@ -125,6 +127,30 @@ def hedge_ask(bot, spot, o, q):
     return None
 
 
+def limit_room(bot):
+    """(contracts a trend leg plus its hedge may still take under state/limits.json, text). (None, "") = limits not readable: guard decides as before.
+    Limits (autosize.py, all x base): per order, open total (sold + hedge both count), sold per night, bought per night."""
+    try:
+        import guard
+        lim = guard.limits()
+        try:
+            raw = json.load(open(os.path.join(HOME, "state", "limits.json")))
+        except Exception:
+            raw = {}
+        q = bot.S.get("qcap") or {}
+        if q.get("night") != bot.S.get("night"):
+            q = dict(sold=0.0, bought=0.0)
+        dflt = round(max(0.15, 7 * max(float(bot.cfg.get("base", 0.02)), float(bot.cfg.get("base_big") or 0))), 3)
+        r = dict(order=lim["max_order_btc"], open=(lim["max_open_btc"] - guard.open_btc(bot.cl.positions())) / 2.0,
+                 sold=float(raw.get("max_sold_night_btc", dflt)) - float(q.get("sold", 0.0)), bought=float(raw.get("max_bought_night_btc", dflt)) - float(q.get("bought", 0.0)))
+        k = min(r, key=lambda x: r[x])
+        names = dict(order="per-order limit", open="open-total limit", sold="sold-per-night limit", bought="bought-per-night limit")
+        return int(max(0.0, r[k]) / C + 1e-6), "%s, %.3f BTC left" % (names[k], max(0.0, r[k]))
+    except Exception as e:
+        bot.log("s70 limit room not readable: %s" % e)
+        return None, ""
+
+
 def tick(bot, now, spot, ch, ind):
     c = cfg()
     if not on(c):
@@ -219,6 +245,12 @@ def tick(bot, now, spot, ch, ind):
                 if net > 0:
                     q = max(1, min(qcap, int(math.ceil(loss / net / C - 1e-9))))
                 dtxt = " Open loss of the side %.2f USD, net premium %.1f USD: %d contracts would recover it, limit %d." % (loss, net, int(math.ceil(loss / net / C - 1e-9)) if net > 0 else 0, qcap)
+        room, rtxt = limit_room(bot)                         # stage 70: never more than the size limits leave (all of them are multiples of the base)
+        if room is not None and room < q:
+            if room < 1:
+                d.update(done=True, why="size limits leave no room for a trend leg: %s" % rtxt); bot.notify("%s trend leg not sold" % bot.lab, d["why"]); bot.save(); changed = True
+                continue
+            dtxt += " Size limits leave room for %d contracts only (%s)." % (room, rtxt); q = room
         try:
             guard.check_order(o["sym"], "sell", round(q * C, 3), False, bot.cl.positions())
         except guard.LimitBreach as e:
