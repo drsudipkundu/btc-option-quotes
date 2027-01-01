@@ -33,6 +33,15 @@
     "install_s69.sh"
    ],
    "note": "STAGE 69: AUCTION WATCH, alert only. Telegram message when a BTC strike of tonight appears in auction or is newly listed, with mark price, fair price from nearby strikes and buy/sell limits. No bot file changes, no orders."
+  },
+  {
+   "id": "2027-01-01-s69b",
+   "t": 1798786149,
+   "do": "install",
+   "args": [
+    "install_s69.sh"
+   ],
+   "note": "STAGE 69 (sent again): AUCTION WATCH, alert only. Telegram message when a BTC strike of tonight appears in auction or is newly listed, with mark price, fair price from nearby strikes and buy/sell limits. No bot file changes, no orders."
   }
  ]
 }
