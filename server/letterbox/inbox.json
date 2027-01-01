@@ -1,42 +1,6 @@
 {
  "commands": [
   {
-   "id": "2027-01-01-s69b",
-   "t": 1798786149,
-   "do": "install",
-   "args": [
-    "install_s69.sh"
-   ],
-   "note": "STAGE 69 (sent again): AUCTION WATCH, alert only. Telegram message when a BTC strike of tonight appears in auction or is newly listed, with mark price, fair price from nearby strikes and buy/sell limits. No bot file changes, no orders."
-  },
-  {
-   "id": "2027-01-01-s70",
-   "t": 1798790039,
-   "do": "install",
-   "args": [
-    "install_s70.sh"
-   ],
-   "note": "STAGE 70: trend leg waits for the slowdown (no new high/low for 30 min after the touch), stays armed while the touch chance is 50 % or more, quantity only what recovers the side's open loss and at most half; hedge at once as before; old rule stays on paper"
-  },
-  {
-   "id": "2027-01-01-s70b",
-   "t": 1798790457,
-   "do": "install",
-   "args": [
-    "install_s70b.sh"
-   ],
-   "note": "STAGE 70 (final copy, replaces the earlier request): trend leg waits for the slowdown (no new high/low for 30 min after the touch), stays armed while the touch chance is 50 % or more, quantity = what recovers the side's open loss, at most half, and cut to the room the size limits leave; hedge at once as before; old rule stays on paper"
-  },
-  {
-   "id": "2027-01-01-s70d",
-   "t": 1798791223,
-   "do": "install",
-   "args": [
-    "install_s70d.sh"
-   ],
-   "note": "STAGE 70 complete (replaces the earlier stage 70 requests): trend leg waits for the slowdown, stays armed, quantity by open loss at most half and cut to the room of the size limits; size limits raised to fit the full stack: bought per night 26 -> 36 x base, open total 50 -> 56 x base"
-  },
-  {
    "id": "2027-01-01-s70e",
    "t": 1798794093,
    "do": "install",
@@ -53,6 +17,15 @@
     "install_s71.sh"
    ],
    "note": "STAGE 71: stop order on Delta placed at once after every sale (before the hedge is bought) and taken off at once when the hedge is there; smart strangle and trend legs get the stop at their own strike + 0.5 %. Changes nightlive.py and estop_live.py, restarts the bot."
+  },
+  {
+   "id": "2027-01-01-s71b",
+   "t": 1798796671,
+   "do": "install",
+   "args": [
+    "install_s71.sh"
+   ],
+   "note": "STAGE 71 (sent again): stop order on Delta placed at once after every sale (before the hedge is bought) and taken off at once when the hedge is there; smart strangle and trend legs get the stop at their own strike + 0.5 %. Changes nightlive.py and estop_live.py, restarts the bot."
   }
  ]
 }
