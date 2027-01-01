@@ -1,1 +1,38 @@
-{"commands": [{"id": "2026-12-31-s68", "t": 1798708179, "do": "install", "args": ["install_s68.sh"], "note": "STAGE 68: trend leg at the touch LIVE at HALF size (own hedge, once per side per night) + paper copy at full size + Telegram alert when the touch chance reaches 25 %, 50 % and at the touch"}, {"id": "2027-01-01-st1", "t": 1798778960, "do": "status", "args": [], "note": "account status"}, {"id": "2027-01-01-fl1", "t": 1798778960, "do": "fills", "args": ["30"], "note": "last night fees"}]}
+{
+ "commands": [
+  {
+   "id": "2026-12-31-s68",
+   "t": 1798708179,
+   "do": "install",
+   "args": [
+    "install_s68.sh"
+   ],
+   "note": "STAGE 68: trend leg at the touch LIVE at HALF size (own hedge, once per side per night) + paper copy at full size + Telegram alert when the touch chance reaches 25 %, 50 % and at the touch"
+  },
+  {
+   "id": "2027-01-01-st1",
+   "t": 1798778960,
+   "do": "status",
+   "args": [],
+   "note": "account status"
+  },
+  {
+   "id": "2027-01-01-fl1",
+   "t": 1798778960,
+   "do": "fills",
+   "args": [
+    "30"
+   ],
+   "note": "last night fees"
+  },
+  {
+   "id": "2027-01-01-s69",
+   "t": 1798780965,
+   "do": "install",
+   "args": [
+    "install_s69.sh"
+   ],
+   "note": "STAGE 69: AUCTION WATCH, alert only. Telegram message when a BTC strike of tonight appears in auction or is newly listed, with mark price, fair price from nearby strikes and buy/sell limits. No bot file changes, no orders."
+  }
+ ]
+}
