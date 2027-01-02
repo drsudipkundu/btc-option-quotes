@@ -16,7 +16,12 @@ With "split": 0.5 and "pt": 0.005 in the same switch file, the extra is in two h
  - the second half only when the chance of BTC touching the sold strike before expiry is `pt` (0.5 %) or more. The chance is worked out once,
    when the extra is decided: 2 x N(-|ln(strike / BTC)| / (HV14 x sqrt(time left))), HV14 as stored by the bot for the night.
  If the chance cannot be worked out (HV14 or expiry missing) the full extra is bought, as in stage 61.
- "split": 0 or "pt": 0 = stage 61 exactly (full extra whenever cheap)."""
+ "split": 0 or "pt": 0 = stage 61 exactly (full extra whenever cheap).
+
+STAGE 73 (2-Jan-2027, Sudip 10:41 "touch chance logic 0.5 try whole night ... built live"): KEEP LOOKING AFTER A "TOO DEAR" DECISION.
+With "recheck": true and "min_pt": 0.005, a sold option refused an extra (protection cost above `rel`) is looked at again every `every_s` seconds:
+the same far option is bought when its ask is `rel` x sale price or less AND the touch chance at that moment is `min_pt` or more.
+No time limit. "recheck": false = as before."""
 import os, json, time, math
 C = 0.001
 
@@ -48,6 +53,29 @@ def _wings(bot, s):
     return [w for w in bot.S.get("legs", []) if w.get("kind") == "wing" and w.get("cover") == s["id"] and not w.get("closed")]
 
 
+def _recheck(bot, s, c, now, spot, rel, mult):
+    """2-Jan-2027 test: the first cost was too dear; look again and take the extra if the same far option is offered at rel x sale price or less"""
+    hm = now.hour * 100 + now.minute
+    u = int(c.get("until_hm") or 0)
+    if u and not (hm >= 2300 or hm < u):
+        return False
+    top = rel * float(s["entry"])
+    try:
+        ask = float(bot.cl.ticker(s["x61_sym"]).get("ask") or 0)
+    except Exception:
+        return False
+    if ask <= 0 or ask > top + 1e-9:
+        return False
+    ch = touch_chance(bot, s, now, spot)
+    if ch is not None and ch < float(c.get("min_pt") or 0):
+        return False
+    m, split, ptmin = mult, float(c.get("split") or 0), float(c.get("pt") or 0)
+    if ch is not None and 0 < split < 1 and ptmin > 0 and ch < ptmin:
+        m = 1.0 + (mult - 1.0) * split
+    s["x61"] = "try"; s["x61_px"] = round(top, 4); s["x61_mult"] = round(m, 4); s["x61_why"] = "bought later when it became cheap"; s["x61_late"] = True
+    return True
+
+
 def tick(bot, now, spot):
     """one look. True if something was bought."""
     c = cfg()
@@ -65,6 +93,8 @@ def tick(bot, now, spot):
     done = False
     for s in [l for l in bot.open_legs() if l.get("dir") == "S" and l.get("kind") not in ("ins", "wing")]:
         st = s.get("x61")
+        if st == "no" and c.get("recheck") and s.get("x61_sym") and _recheck(bot, s, c, now, spot, rel, mult):
+            st = "try"
         if st in ("no", "done"):
             continue
         ws = _wings(bot, s)
@@ -93,6 +123,7 @@ def tick(bot, now, spot):
                     s["sym"], paid, paid / se * 100, se, rel * 100, ref["sym"], m, why, paid))
             else:
                 s["x61"] = "no"
+                s["x61_sym"] = ref["sym"]; s["x61_strike"] = ref["strike"]
                 bot.log("s61 %s: protection cost %.2f = %.0f %% of the sale price %.2f, above %.0f %% -> no extra protection" % (s["sym"], paid, paid / se * 100, se, rel * 100))
             bot.save()
             if s["x61"] == "no":
@@ -141,8 +172,11 @@ def tick(bot, now, spot):
         bot.save()
         bot.row(now, "BUY", leg, a, fe, 0.0, "extra protection (stage 61) for %s" % s["sym"])
         bot.notify("%s EXTRA HEDGE BOUGHT %s %d contracts @ %.1f" % (getattr(bot, "lab", "NIGHT"), sym, f, a),
-                   "extra far option for %s (sold @ %.1f): the normal protection cost %.1f = %.0f %% of the sale price (rule: %.0f %% or less), so it is held %g times (%s). %s" % (
-                       s["sym"], se, float(s["x61_px"]), float(s["x61_px"]) / se * 100, rel * 100, mult_s, s.get("x61_why") or "full extra",
+                   "extra far option for %s (sold @ %.1f): %s, so it is held %g times (%s). %s" % (
+                       s["sym"], se,
+                       ("the first protection was too dear for an extra; the far option is now at %.0f %% of the sale price or less" % (rel * 100)) if s.get("x61_late")
+                       else "the normal protection cost %.1f = %.0f %% of the sale price (rule: %.0f %% or less)" % (float(s["x61_px"]), float(s["x61_px"]) / se * 100, rel * 100),
+                       mult_s, s.get("x61_why") or "full extra",
                        "Complete." if f >= miss else "%d of %d contracts so far; trying for the rest at %.1f or less." % (f, miss, top)))
         done = True
     return done
