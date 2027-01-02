@@ -1,13 +1,13 @@
 {
  "commands": [
   {
-   "id": "2027-01-02-s72",
-   "t": 1798855516,
+   "id": "2027-01-02-s73",
+   "t": 1798870084,
    "do": "install",
    "args": [
-    "install_s72.sh"
+    "install_s73.sh"
    ],
-   "note": "STAGE 72: auction watch sends one more alert after 25 minutes in auction, with fresh fair price and limits. Alert only: no bot file changed, no restart, open positions not touched."
+   "note": "STAGE 73: if the first hedge was too dear for an extra, keep looking all night; buy when price is 20% of sale price or less and touch chance is 0.5% or more. Restarts the night seller; refused if a night position is open."
   }
  ]
 }
