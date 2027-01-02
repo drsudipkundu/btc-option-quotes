@@ -1,4 +1,4 @@
-"""STAGE 68 + 70: the TREND LEG, HALF size, own hedge.
+"""STAGE 68 + 70 + 74: the TREND LEG, own hedge; since stage 74 in slices, at most 5 x the night sale of the side.
 Stage 68 (31-Dec-2026): when BTC is at or beyond a strike sold by tonight's night sale (main leg or opposite leg), the bot sells ONE more option on that side:
  - strike: `k` (1.5) x the expected move for the time left beyond BTC, first of the next 3 listed strikes; always farther than everything sold on
    that side, never a strike we hold as protection, bid 10 USD or more;
@@ -14,12 +14,25 @@ Stage 70 (1-Jan-2027, Sudip "Option a"; switched on by the settings slow_n / lat
    base), so a higher `f` later is never refused as a whole; less than 1 contract of room = no trend leg.
  - QUANTITY (`dyn`): only as much as recovers the open loss of that side's night sale (cost to close it now - premium received - gain on its hedge)
    from the trend leg's net premium (its bid - its hedge's ask), never more than `f` x the open quantity. No open loss = no trend leg.
+Stage 74 (2-Jan-2027, Sudip 17:34 "phased and sliced version till it covers the 2nd breakeven and cap max 5 x", 18:15 "install it tonight"):
+ - IN SLICES (`phase`): after the first trend leg the side stays armed; a further slice is sold when the open loss of the side's night sale that the
+   open slices' net premium (premium received - their hedges) does not cover has grown beyond `phase_step` (0.2) x that net premium. Each slice
+   waits for the slowdown and `retry_s` again, picks its strike afresh (it may be the strike of an earlier slice) and has its own hedge.
+ - CEILING (`phase_depth`): never aims at more than the deepest point of the loss valley of the side's night sale
+   (distance sold strike -> farthest hedge strike x quantity - premium received + hedge cost); beyond it the hedges take over.
+ - CAP (`phase_total`): all slices sold that night on the side together at most `f` (5) x the open quantity of the side's night sale;
+   a slice that was bought back frees no room.
+ - TAIL COUNTED (`tail_in_loss`): the gain of a tail option bought on the side is taken off the open loss.
+ Without `phase` the bot is stage 70 exactly. No slices after the side's night sale is closed or emergency protection was bought.
+ Tests 2-Jan-2027 (Rs per 0.01 BTC a year, stage 73 -> this): real Delta 2,108 -> 2,547, worst night -586 same; invented crash market 236 -> 1,012,
+ worst night -3,777 -> -3,757, open loss -5,997 -> -10,365. The replay fills any quantity at the quote and does not check free money.
 Nothing is sold in a halt, pause, loss-brake block, after a /cut, after emergency protection was bought on that side, or while an earlier sale on
 that side is not fully hedged. Size limits (guard) apply.
 Tests 1-Jan-2027 (Rs per 0.01 BTC a year, the trend leg alone, at the touch -> after the slowdown): real -59 -> +97, Deribit -454 -> +82, model -130 -> +53;
 trend legs lost 5 of 16 -> 0 of 16, 19 of 68 -> 3 of 57, 13 of 40 -> 1 of 31. Invented markets disagree (worse in 5 of 8): live at half size, the old
 rule stays on paper (trendpaper.py rule T), review after 5 live sales.
-Switch (read every time, no restart): state/night_tleg.json {"on": true, "k": 1.5, "f": 0.5, "slow_n": 30, "lat": 0.5, "dyn": true};
+Switch (read every time, no restart): state/night_tleg.json {"on": true, "k": 1.5, "f": 5, "slow_n": 30, "lat": 0.5, "dyn": true, "phase": true,
+"phase_step": 0.2, "phase_total": true, "phase_depth": true, "tail_in_loss": true}; stage 70: {"on": true, "k": 1.5, "f": 0.5, "slow_n": 30, "lat": 0.5, "dyn": true};
 "on": false or no file = stage 67 exactly; without slow_n / lat / dyn = stage 68 exactly."""
 import os, json, time, math
 C = 0.001
@@ -103,7 +116,7 @@ def chance(K, spot, hv, left, ce):
     return math.erfc(z / math.sqrt(2))
 
 
-def open_loss(bot, ch, op, src):
+def open_loss(bot, ch, op, src, tail=False):
     """USD it costs to close the side's night sale now, minus the premium received, minus the gain on its hedges. None = a price is missing"""
     by = {x["sym"]: x for x in ch}
     v = 0.0
@@ -114,6 +127,10 @@ def open_loss(bot, ch, op, src):
         v += (a - float(l["entry"])) * l["qty"]
         for w in op:
             if w.get("kind") == "wing" and w.get("cover") == l["id"]:
+                v -= (float((by.get(w["sym"]) or {}).get("bid") or 0) - float(w["entry"])) * w["qty"]
+    if tail and src:                                         # stage 74: a tail option bought on this side counts as well
+        for w in op:
+            if w.get("kind") == "tail" and w.get("dir") == "B" and w.get("side") == src[0]["side"]:
                 v -= (float((by.get(w["sym"]) or {}).get("bid") or 0) - float(w["entry"])) * w["qty"]
     return v
 
@@ -170,7 +187,8 @@ def tick(bot, now, spot, ch, ind):
     op = bot.open_legs()
     for side in ("CE", "PE"):
         d = T[side]
-        if d.get("done"):
+        ph = bool(c.get("phase"))                            # TEST 2-Jan-2027: trend leg in phases (a new slice when the uncovered open loss has grown)
+        if d.get("done") and (not ph or not d.get("sold") or d.get("end")):
             continue
         ce = side == "CE"
         src = [l for l in op if l["dir"] == "S" and l["side"] == side and l.get("kind") in SRC]
@@ -188,15 +206,19 @@ def tick(bot, now, spot, ch, ind):
             continue                                         # only while BTC is at or beyond the sold strike
         name = "call" if ce else "put"
         if any(l.get("kind") == "ins" and l["side"] == side for l in op):
-            d.update(done=True, why="emergency protection was bought on this side"); bot.save(); changed = True
+            d.update(done=True, end=True, why="emergency protection was bought on this side"); bot.save(); changed = True
             continue
         if not d.get("arm"):
             d.update(arm=now.isoformat(), K0=K0); changed = True
         if time.time() < d.get("next", 0):
             continue
         d["next"] = time.time() + float(c["retry_s"]); d["tries"] = d.get("tries", 0) + 1; changed = True
-        q = int(float(c["f"]) * sum(int(round(l["qty"] / C)) for l in src) + 1e-9)
+        tl_open = [l for l in op if l["dir"] == "S" and l["side"] == side and l.get("kind") == "tleg"]
+        tl_all = [l for l in S["legs"] if l["dir"] == "S" and l["side"] == side and l.get("kind") == "tleg"]
+        q = int(float(c["f"]) * sum(int(round(l["qty"] / C)) for l in src) + 1e-9) - (sum(int(round(l["qty"] / C)) for l in (tl_all if c.get("phase_total") else tl_open)) if ph else 0)
         if q < 1:
+            if ph and d.get("sold"):
+                continue                                     # the limit is used up
             d.update(done=True, why="half size is below 0.001 BTC"); continue
         if not NV7._hedged(bot, dict(side=side)):
             _tell(bot, d, "hw", "trend leg waits", "BTC %.0f is at the sold %s %d, but an earlier sale on this side is not fully hedged yet: no trend leg until it is" % (spot, name, K0))
@@ -214,8 +236,8 @@ def tick(bot, now, spot, ch, ind):
                           spot, name, K0, "high" if ce else "low", n_slow, txt, int(float(c["retry_s"]) / 60)))
                 continue
         tg = spot * math.exp((1 if ce else -1) * float(c["k"]) * hv * math.sqrt(left / 31536000.0))
-        held = {float(l["strike"]) for l in op if l["side"] == side}
-        sold_all = [float(l["strike"]) for l in op if l["dir"] == "S" and l["side"] == side and l.get("kind") not in ("ins", "wing")]
+        held = {float(l["strike"]) for l in op if l["side"] == side and not (ph and l in tl_open)}
+        sold_all = [float(l["strike"]) for l in op if l["dir"] == "S" and l["side"] == side and l.get("kind") not in ("ins", "wing") and not (ph and l in tl_open)]
         far = max(sold_all) if ce else min(sold_all)
         same = sorted([x for x in ch if x["typ"] == side and not NL.is_full(x, S.get("full", []))], key=lambda x: x["strike"] if ce else -x["strike"])
         cand = [x for x in same if ((x["strike"] >= tg - 1e-9 and x["strike"] > far) if ce else (x["strike"] <= tg + 1e-9 and x["strike"] < far)) and float(x["strike"]) not in held][:3]
@@ -236,11 +258,26 @@ def tick(bot, now, spot, ch, ind):
         qcap, dtxt = q, ""
         if c.get("dyn"):                                     # stage 70: only as much as recovers the open loss of this side, at most the limit
             try:
-                loss = open_loss(bot, ch, op, src); ha = hedge_ask(bot, spot, o, q)
+                loss = (open_loss(bot, ch, op, src, True) if c.get("tail_in_loss") else open_loss(bot, ch, op, src)); ha = hedge_ask(bot, spot, o, q)
             except Exception as e:
                 loss, ha = None, None; bot.log("s70 quantity check failed: %s" % e)
             if loss is not None and ha is not None:
                 net = float(o.get("bid") or 0) - ha
+                if ph:
+                    bank = 0.0
+                    for l in tl_open:
+                        bank += float(l["entry"]) * l["qty"] - sum(float(w["entry"]) * w["qty"] for w in op if w.get("kind") == "wing" and w.get("cover") == l["id"])
+                    if c.get("phase_depth"):                  # never aim at more than the deepest point of the valley (loss at the hedge strike)
+                        depth = 0.0
+                        for l in src:
+                            ws = [w for w in op if w.get("kind") == "wing" and w.get("cover") == l["id"]]
+                            if not ws or sum(w["qty"] for w in ws) < l["qty"] - 1e-9:
+                                depth = float("inf"); break
+                            depth += max(abs(float(w["strike"]) - float(l["strike"])) for w in ws) * l["qty"] - float(l["entry"]) * l["qty"] + sum(float(w["entry"]) * w["qty"] for w in ws)
+                        loss = min(loss, depth)
+                    loss -= bank
+                    if loss <= max(0.0, float(c.get("phase_step", 0.2)) * bank) or net <= 0:
+                        continue                             # nothing (more) to recover now: keep watching
                 if loss <= 0:
                     d.update(done=True, why="no open loss on the %s side to recover (%.2f USD)" % (name, loss)); bot.notify("%s trend leg not needed" % bot.lab, d["why"]); bot.save(); changed = True
                     continue
@@ -265,7 +302,7 @@ def tick(bot, now, spot, ch, ind):
             bot.__dict__.pop("further", None)
         got = sum(int(round(l["qty"] / C)) for l in S["legs"] if l["id"] >= id0 and l["dir"] == "S" and l.get("set") == "tleg")
         if got:
-            d.update(done=True, sold=round(got * C, 3), sym=o["sym"], spot=round(spot, 1))
+            d.update(done=True, sold=round(got * C + float(d.get("sold") or 0), 3), sym=o["sym"], spot=round(spot, 1), n=int(d.get("n") or 0) + 1)
             bot.notify("%s TREND LEG sold %s %d contracts" % (bot.lab, o["sym"], got),
                        "BTC %.0f, sold %s %d was touched, %.1f hours left. %d of %d contracts wanted; strike %.1f %% from BTC; sold only with its own hedge.%s%s" % (
                            spot, name, K0, left / 3600.0, got, q, abs(o["strike"] / spot - 1) * 100, (" Slowdown: %s." % d.get("slow")) if d.get("slow") else "", dtxt))
