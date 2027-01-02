@@ -1,31 +1,13 @@
 {
  "commands": [
   {
-   "id": "2027-01-01-s70e",
-   "t": 1798794093,
+   "id": "2027-01-02-s72",
+   "t": 1798855516,
    "do": "install",
    "args": [
-    "install_s70e.sh"
+    "install_s72.sh"
    ],
-   "note": "STAGE 70 CORRECTED COPY (the 14:01 install failed: my price reader never ended). It stops any left-over check still running, puts the stage 68 file back, then installs: trend leg waits for the slowdown, stays armed, quantity by open loss at most half, cut to the room of the size limits; bought per night 26 -> 36 x base, open total 50 -> 56 x base. Restarts the bot."
-  },
-  {
-   "id": "2027-01-01-s71",
-   "t": 1798794583,
-   "do": "install",
-   "args": [
-    "install_s71.sh"
-   ],
-   "note": "STAGE 71: stop order on Delta placed at once after every sale (before the hedge is bought) and taken off at once when the hedge is there; smart strangle and trend legs get the stop at their own strike + 0.5 %. Changes nightlive.py and estop_live.py, restarts the bot."
-  },
-  {
-   "id": "2027-01-01-s71b",
-   "t": 1798796671,
-   "do": "install",
-   "args": [
-    "install_s71.sh"
-   ],
-   "note": "STAGE 71 (sent again): stop order on Delta placed at once after every sale (before the hedge is bought) and taken off at once when the hedge is there; smart strangle and trend legs get the stop at their own strike + 0.5 %. Changes nightlive.py and estop_live.py, restarts the bot."
+   "note": "STAGE 72: auction watch sends one more alert after 25 minutes in auction, with fresh fair price and limits. Alert only: no bot file changed, no restart, open positions not touched."
   }
  ]
 }
