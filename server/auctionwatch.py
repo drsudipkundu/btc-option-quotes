@@ -2,7 +2,8 @@
 """auctionwatch - ALERT ONLY (stage 69, 1-Jan-2027, Sudip: "auction trading design ... Telegram watch ... include mark price").
 Every minute it looks at tonight's BTC options on Delta. One Telegram message when a strike appears in auction (or is newly listed),
 with the mark price, a fair price worked out from the nearby open strikes, and the buy / sell limits of the auction trading design;
-one more message when that strike opens. READ-ONLY: price requests only, no order code in this file.
+one more message when that strike opens. Stage 72 (2-Jan-2027): auctions lasted about 30 minutes and prices move meanwhile, so one
+more message `pre_min` (25) minutes after a strike was first seen in auction, with the fair price and limits worked out afresh. READ-ONLY: price requests only, no order code in this file.
   fair price: strikes on both sides  = sqrt(lower price x upper price)      (weighted if the gaps differ)
               one side only          = nearest x nearest / the one before it (weighted if the gaps differ)
   limits: buy hedge fair + 15 % (one side + 25 %), sell fair - 15 % (one side - 25 %)
@@ -15,7 +16,7 @@ H = os.path.expanduser(os.environ.get("BOT_HOME", "~/deltabot"))
 sys.path.insert(0, H)
 STATE = os.path.join(H, "state")
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
-CFG = dict(on=True, within=0.12, band=0.15, band1=0.25, max_rows=6)
+CFG = dict(on=True, within=0.12, band=0.15, band1=0.25, max_rows=6, pre_min=25)
 
 
 def jl(p):
@@ -79,11 +80,13 @@ def describe(c, r, good, what):
     return t
 
 
-def step(c, P, chain, spot, exp, status):
+def step(c, P, chain, spot, exp, status, now=None):
     """P = own memory (changed in place), status(sym) -> Delta trading_status. Returns message texts."""
     if P.get("exp") != exp:
         P.clear(); P.update(exp=exp, seen={}, primed=False)
     seen = P["seen"]
+    now = time.time() if now is None else now
+    since, warned = P.setdefault("since", {}), P.setdefault("warned", {})
     chain = [r for r in chain if abs(r["strike"] / spot - 1) <= c["within"]]
     state = {}
     for r in chain:
@@ -98,7 +101,7 @@ def step(c, P, chain, spot, exp, status):
     for r in chain:
         if state[r["sym"]] == "open" and r["bid"] > 0 and r["ask"] >= r["bid"]:
             good.setdefault(r["typ"], {})[r["strike"]] = (r["bid"] + r["ask"]) / 2.0
-    new, opened = [], []
+    new, opened, soon = [], [], []
     for r in sorted(chain, key=lambda r: abs(r["strike"] - spot)):
         a, b = seen.get(r["sym"]), state[r["sym"]]
         g = good.get(r["typ"], {})
@@ -109,6 +112,14 @@ def step(c, P, chain, spot, exp, status):
             new.append(describe(c, r, g, "NEW STRIKE:"))
         elif b == "open" and a == "auction":
             opened.append("NOW OPEN: %s %.0f  buy %.1f / sell %.1f, mark %.1f" % ("CALL" if r["typ"] == "C" else "PUT", r["strike"], r["ask"], r["bid"], r["mark"]))
+        if b == "auction":
+            t0 = since.setdefault(r["sym"], now)
+            m = float(c.get("pre_min") or 0)
+            if m > 0 and now - t0 >= m * 60 and not warned.get(r["sym"]):
+                soon.append(describe(c, r, g, "OPENS SOON:") + "\nin auction for %d minutes" % ((now - t0) // 60))
+                warned[r["sym"]] = True
+        else:
+            since.pop(r["sym"], None); warned.pop(r["sym"], None)
         seen[r["sym"]] = b
     P["primed"] = True
     out = []
@@ -116,6 +127,10 @@ def step(c, P, chain, spot, exp, status):
     if new:
         more = len(new) - c["max_rows"]
         out.append(head + "\n\n" + "\n\n".join(new[:c["max_rows"]]) + ("\n\n+ %d more strikes" % more if more > 0 else "") + "\n\nRule: hedge first, then sell.")
+    if soon:
+        more = len(soon) - c["max_rows"]
+        out.append(head + "\n\n" + "\n\n".join(soon[:c["max_rows"]]) + ("\n\n+ %d more strikes" % more if more > 0 else "")
+                   + "\n\nFresh limits: change your resting order to these now. Opening is usually about 30 minutes after the start.")
     if opened:
         out.append(head + "\n" + "\n".join(opened))
     return out
